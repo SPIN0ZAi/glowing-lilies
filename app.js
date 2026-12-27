@@ -265,6 +265,12 @@
   const btnBackGen = document.getElementById("btn-back-gen");
   const stageCtrlBtn = document.getElementById("stage-ctrl-btn");
   const stageStyleBtn = document.getElementById("stage-style-btn");
+  const exportWrap = document.getElementById("export-wrap");
+  const exportBtn = document.getElementById("stage-export-btn");
+  const exportMenu = document.getElementById("export-menu");
+  const exportPngBtn = document.getElementById("export-png-btn");
+  const exportRecBtn = document.getElementById("export-rec-btn");
+  const exportStatus = document.getElementById("export-status");
   const hudName = document.getElementById("hud-name");
   const hudStats = document.getElementById("hud-stats");
   const hudLetters = document.getElementById("hud-letters");
@@ -291,6 +297,16 @@
   let resizeTimer = null;
   let ytIframe = null;
   let musicPaused = false;
+
+  const RECORD_LOOP_MS = 8000;
+  let recorder = null;
+  let recordStream = null;
+  let recordTimer = null;
+  let recordTick = null;
+  let recordChunks = [];
+  let recordMime = "";
+  let recordStart = 0;
+  let exportStatusTimer = null;
 
   function parseSongUrl(raw) {
     if (!raw) return null;
@@ -909,11 +925,211 @@
   }
 
   function resetCanvasElement() {
+    if (recorder && recorder.state !== "inactive") stopRecording();
     const fresh = document.createElement("canvas");
     fresh.id = "scene-canvas";
     canvas.replaceWith(fresh);
     canvas = fresh;
     ctx2d = null;
+  }
+
+  function exportFileBase() {
+    const who = rawName || (isPhotoMode ? "photo" : isLibMode ? rawLib : activeSceneMeta.id) || "scene";
+    const clean = who.replace(/[^a-z0-9\u0600-\u06FF]+/gi, "-").replace(/^-+|-+$/g, "").slice(0, 24) || "scene";
+    return `glowing-lilies-${clean}`;
+  }
+
+  function downloadBlob(blob, fileName) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  function setExportStatus(message, sticky) {
+    if (!exportStatus) return;
+    clearTimeout(exportStatusTimer);
+    if (!message) {
+      exportStatus.classList.add("hidden");
+      exportStatus.textContent = "";
+      return;
+    }
+    exportStatus.textContent = message;
+    exportStatus.classList.remove("hidden");
+    if (!sticky) exportStatusTimer = setTimeout(() => exportStatus.classList.add("hidden"), 3600);
+  }
+
+  function closeExportMenu() {
+    if (!exportMenu || !exportBtn) return;
+    exportMenu.classList.add("hidden");
+    exportBtn.setAttribute("aria-expanded", "false");
+  }
+
+  function drawFallbackFrame(t) {
+    const [br, bg, bb] = sim.background;
+    ctx2d.globalCompositeOperation = "source-over";
+    ctx2d.fillStyle = `rgb(${br},${bg},${bb})`;
+    ctx2d.fillRect(0, 0, sim.width, sim.height);
+
+    const pulse = (0.86 + 0.14 * Math.sin(t * 1.4)) * Math.min(1, t / 1.8);
+    ctx2d.save();
+    ctx2d.globalAlpha = pulse;
+    ctx2d.drawImage(sim._nameCanvas, 0, 0, sim.width, sim.height);
+    ctx2d.restore();
+
+    ctx2d.save();
+    ctx2d.globalCompositeOperation = "lighter";
+    ctx2d.imageSmoothingEnabled = true;
+    ctx2d.drawImage(sim.glowSmallCanvas, 0, 0, sim.width, sim.height);
+    ctx2d.restore();
+
+    ctx2d.globalCompositeOperation = "source-over";
+    ctx2d.drawImage(sim.charCanvas, 0, 0);
+  }
+
+  function renderExportFrame() {
+    if (!sim) return null;
+    const t = startTime ? (performance.now() - startTime) * 0.001 : 0;
+    // Render synchronously right before canvas.toBlob(): WebGL buffers with
+    // preserveDrawingBuffer:false are cleared once the browser composites.
+    sim.stepFrame(t);
+    if (sim.mode === undefined && ctx2d) drawFallbackFrame(t);
+    return canvas;
+  }
+
+  function savePngSnapshot() {
+    if (!sim) return;
+    closeExportMenu();
+    const target = renderExportFrame();
+    if (!target || typeof target.toBlob !== "function") return;
+    setExportStatus("Saving PNG…", true);
+    target.toBlob((blob) => {
+      if (!blob) {
+        setExportStatus("Couldn't save PNG — try again.");
+        return;
+      }
+      downloadBlob(blob, `${exportFileBase()}.png`);
+      setExportStatus("Saved PNG");
+    }, "image/png");
+  }
+
+  function pickRecorderMime() {
+    if (typeof window.MediaRecorder !== "function" || typeof MediaRecorder.isTypeSupported !== "function") return "";
+    const candidates = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"];
+    for (const mime of candidates) {
+      if (MediaRecorder.isTypeSupported(mime)) return mime;
+    }
+    return "";
+  }
+
+  function updateRecordingLabel() {
+    if (!recorder || !exportBtn) return;
+    const remaining = Math.max(0, Math.ceil((RECORD_LOOP_MS - (performance.now() - recordStart)) / 1000));
+    exportBtn.textContent = `● Rec ${remaining}s`;
+  }
+
+  function setRecordingUI(active) {
+    if (!exportBtn) return;
+    exportBtn.classList.toggle("is-recording", active);
+    if (active) {
+      closeExportMenu();
+      exportBtn.textContent = `● Rec ${Math.ceil(RECORD_LOOP_MS / 1000)}s`;
+      exportBtn.setAttribute("aria-label", "Stop recording and save video");
+    } else {
+      exportBtn.textContent = "Export ▾";
+      exportBtn.removeAttribute("aria-label");
+    }
+  }
+
+  function cleanupRecorder() {
+    clearTimeout(recordTimer);
+    clearInterval(recordTick);
+    recordTimer = null;
+    recordTick = null;
+    if (recordStream) {
+      try { recordStream.getTracks().forEach((track) => track.stop()); } catch (_) { }
+      recordStream = null;
+    }
+    recorder = null;
+  }
+
+  function stopRecording() {
+    if (!recorder || recorder.state === "inactive") return;
+    clearTimeout(recordTimer);
+    clearInterval(recordTick);
+    recordTimer = null;
+    recordTick = null;
+    try { recorder.stop(); } catch (_) { }
+  }
+
+  function startRecording() {
+    if (recorder) return;
+    closeExportMenu();
+    const mime = pickRecorderMime();
+    if (!sim || !canvas || !mime || typeof canvas.captureStream !== "function") {
+      setExportStatus("Video recording isn't supported in this browser — try Save PNG.");
+      return;
+    }
+    try {
+      recordStream = canvas.captureStream(30);
+      recordChunks = [];
+      recordMime = mime;
+      recorder = new MediaRecorder(recordStream, { mimeType: mime, videoBitsPerSecond: 8000000 });
+    } catch (_) {
+      cleanupRecorder();
+      recordChunks = [];
+      setExportStatus("Video recording isn't supported in this browser — try Save PNG.");
+      return;
+    }
+    recorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size) recordChunks.push(ev.data);
+    };
+    recorder.onstop = () => {
+      const mimeType = (recordMime || "video/webm").split(";")[0];
+      const ext = mimeType === "video/mp4" ? "mp4" : "webm";
+      const blob = new Blob(recordChunks, { type: mimeType });
+      recordChunks = [];
+      cleanupRecorder();
+      setRecordingUI(false);
+      if (blob.size) {
+        downloadBlob(blob, `${exportFileBase()}.${ext}`);
+        setExportStatus(`Saved ${ext.toUpperCase()} loop`);
+      } else {
+        setExportStatus("Recording came back empty — try again.");
+      }
+    };
+    try {
+      recorder.start(250);
+    } catch (_) {
+      cleanupRecorder();
+      recordChunks = [];
+      setExportStatus("Video recording isn't supported in this browser — try Save PNG.");
+      return;
+    }
+    recordStart = performance.now();
+    setRecordingUI(true);
+    recordTick = setInterval(updateRecordingLabel, 200);
+    recordTimer = setTimeout(stopRecording, RECORD_LOOP_MS);
+  }
+
+  function toggleExportMenu() {
+    if (!exportMenu || !exportBtn) return;
+    if (recorder && recorder.state !== "inactive") {
+      stopRecording();
+      return;
+    }
+    const willOpen = exportMenu.classList.contains("hidden");
+    if (willOpen) {
+      setExportStatus("");
+      exportMenu.classList.remove("hidden");
+      exportBtn.setAttribute("aria-expanded", "true");
+    } else {
+      closeExportMenu();
+    }
   }
 
   function updateStageControlPill(builtSim) {
@@ -1076,27 +1292,7 @@
 
     const info = sim.stepFrame(t);
 
-    if (sim.mode === undefined && ctx2d) {
-      const [br, bg, bb] = sim.background;
-      ctx2d.globalCompositeOperation = "source-over";
-      ctx2d.fillStyle = `rgb(${br},${bg},${bb})`;
-      ctx2d.fillRect(0, 0, sim.width, sim.height);
-
-      const pulse = (0.86 + 0.14 * Math.sin(t * 1.4)) * Math.min(1, t / 1.8);
-      ctx2d.save();
-      ctx2d.globalAlpha = pulse;
-      ctx2d.drawImage(sim._nameCanvas, 0, 0, sim.width, sim.height);
-      ctx2d.restore();
-
-      ctx2d.save();
-      ctx2d.globalCompositeOperation = "lighter";
-      ctx2d.imageSmoothingEnabled = true;
-      ctx2d.drawImage(sim.glowSmallCanvas, 0, 0, sim.width, sim.height);
-      ctx2d.restore();
-
-      ctx2d.globalCompositeOperation = "source-over";
-      ctx2d.drawImage(sim.charCanvas, 0, 0);
-    }
+    if (sim.mode === undefined && ctx2d) drawFallbackFrame(t);
 
     const pctStr = String(info.bloomPct).padStart(3, " ");
     hudStats.textContent = `bloom ${pctStr}%   glow 100%`;
@@ -1240,6 +1436,21 @@
         });
       }
     };
+
+    if (exportBtn) {
+      exportBtn.addEventListener("click", toggleExportMenu);
+      exportPngBtn.addEventListener("click", savePngSnapshot);
+      exportRecBtn.addEventListener("click", startRecording);
+      document.addEventListener("click", (e) => {
+        if (exportWrap && !exportWrap.contains(e.target)) closeExportMenu();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && exportMenu && !exportMenu.classList.contains("hidden")) {
+          closeExportMenu();
+          exportBtn.focus();
+        }
+      });
+    }
 
     window.addEventListener("pagehide", () => {
       running = false;

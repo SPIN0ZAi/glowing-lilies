@@ -224,6 +224,14 @@
       <a id="btn-back-gen" class="stage-pill" href="?" title="Create your own link">&larr; Studio</a>
       <button id="stage-ctrl-btn" class="stage-pill hidden" type="button"></button>
       <button id="stage-style-btn" class="stage-pill hidden" type="button"></button>
+      <span id="export-wrap" class="export-wrap">
+        <button id="stage-export-btn" class="stage-pill" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="export-menu" title="Save a PNG snapshot or record a short video loop">Export &#9662;</button>
+        <div id="export-menu" class="export-menu hidden" role="menu" aria-label="Export your scene">
+          <button id="export-png-btn" class="export-item" type="button" role="menuitem">Save PNG snapshot</button>
+          <button id="export-rec-btn" class="export-item" type="button" role="menuitem">Record 8s loop</button>
+        </div>
+        <span id="export-status" class="export-status hidden" role="status" aria-live="polite"></span>
+      </span>
     </div>
     <div id="hud" class="hud" dir="ltr">
       <div class="hud-line hud-name" id="hud-name">for you</div>
