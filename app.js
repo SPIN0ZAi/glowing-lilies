@@ -1,0 +1,1287 @@
+(() => {
+  "use strict";
+
+  const params = new URLSearchParams(window.location.search);
+  const rawName = (params.get("name") || params.get("n") || "").trim().slice(0, 36);
+  const rawSong = (params.get("song") || params.get("s") || "").trim().slice(0, 240);
+  const rawMsg = (params.get("msg") || params.get("m") || "").trim().slice(0, 120);
+  const rawColor = (params.get("c") || params.get("color") || "auto").trim().toLowerCase();
+  const rawScene = (params.get("v") || params.get("scene") || "lilies").trim().toLowerCase();
+  const rawRoseStyle = (params.get("rstyle") || "stardust").trim().toLowerCase();
+  const rawLib = (params.get("lib") || "").trim().replace(/[^a-z0-9-]/gi, "").toLowerCase();
+  const rawStyle = (params.get("style") || "glow").trim().toLowerCase();
+  const rawLook = (params.get("look") || "original").trim().toLowerCase();
+  const rawSample = (params.get("sample") || "").trim().toLowerCase();
+  const rawPhotoKey = (params.get("pk") || "").trim().replace(/[^a-z0-9_-]/gi, "");
+  const rawMotion = (params.get("mot") || "bloom").trim().toLowerCase();
+  const rawSurface = (params.get("surf") || "glyphs").trim().toLowerCase();
+  const rawWord = (params.get("w") || "").trim().slice(0, 16);
+
+  let hashPhotoUrl = "";
+  if (window.location.hash && window.location.hash.startsWith("#p=")) {
+    try {
+      hashPhotoUrl = decodeURIComponent(window.location.hash.slice(3));
+    } catch (_) {
+      hashPhotoUrl = "";
+    }
+  }
+
+  const isPhotoMode = Boolean(hashPhotoUrl || rawSample || rawPhotoKey);
+  const isLibMode = !isPhotoMode && Boolean(rawLib);
+  const isSharedExperience = rawName.length > 0 || isPhotoMode || isLibMode;
+
+  const SCENE_ICONS = {
+    lily: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2.2 3.2 2.2 6.2 0 9-2.2-2.8-2.2-5.8 0-9Z"/><path d="M19.8 7.5c-3.7-.3-6.2 1.3-7.8 4.5 3.6.7 6.3-.8 7.8-4.5Z"/><path d="M4.2 7.5c3.7-.3 6.2 1.3 7.8 4.5-3.6.7-6.3-.8-7.8-4.5Z"/><path d="M18.2 15.8c-1.8-2.6-3.9-3.9-6.2-3.8 1.2 2.8 3.3 4 6.2 3.8Z"/><path d="M5.8 15.8c1.8-2.6 3.9-3.9 6.2-3.8-1.2 2.8-3.3 4-6.2 3.8Z"/><path d="M12 12v9"/></svg>`,
+    bouquet: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7.2" r="2.3"/><circle cx="15" cy="7.2" r="2.3"/><circle cx="12" cy="5" r="2.2"/><path d="M5.5 9.5 12 20.5 18.5 9.5Z"/><path d="M9.2 16.2c-2 .2-2.8 1.6-1.5 2.4 1.2.7 2.8-.6 4.3-1.8 1.5 1.2 3.1 2.5 4.3 1.8 1.3-.8.5-2.2-1.5-2.4"/></svg>`,
+    rose: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5c3.6 0 6 2.5 6 5.6 0 3.7-2.7 6.2-6 6.2s-6-2.5-6-6.2c0-3.1 2.4-5.6 6-5.6Z"/><path d="M9.2 9.5c.8-1.6 4.2-1.8 5.2-.1.8 1.4-.5 3.1-2.4 3.1-1.6 0-2.6-1.1-2.2-2.2.4-.9 1.5-1.1 2.3-.5"/><path d="M12 16.3V21"/><path d="M12 18.5c2-.2 3.5-1.2 4.2-2.5"/></svg>`,
+    tulip: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5.5v4.8c0 3 2.2 5.2 5 5.2s5-2.2 5-5.2V5.5l-2.6 2.3L12 4.8 9.6 7.8 7 5.5Z"/><path d="M12 15.5V21"/><path d="M12 20c-2.6-.7-4.5-2.6-5.2-5.2"/><path d="M12 20c2.6-.7 4.5-2.6 5.2-5.2"/></svg>`,
+    sunflower: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="11" r="3.4"/><path d="M12 3.2v2.4M12 16.4v4.8M5.2 11h2.4M16.4 11h2.4M7.2 6.2l1.7 1.7M15.1 14.1l1.7 1.7M16.8 6.2l-1.7 1.7M8.9 14.1l-1.7 1.7"/></svg>`,
+    sakura: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 13.6 5l1.6-1.3c.7 2.2-.2 4.5-3.2 6.3-3-1.8-3.9-4.1-3.2-6.3L10.4 5 12 3.2Z"/><path d="M20.2 9.4l-1.2 2 1.7 1.1c-1.8 1.5-4.3 1.3-6.9-.9.8-3.4 2.7-5 5-4.9l.2 2.1 1.2.6Z"/><path d="M3.8 9.4l1.2 2-1.7 1.1c1.8 1.5 4.3 1.3 6.9-.9-.8-3.4-2.7-5-5-4.9l-.2 2.1-1.2.6Z"/><path d="M16.8 19.2c-2.3.5-4.2-.8-4.8-4.4 3.2-.6 5.2.6 6 2.7l-1.5.3.3 1.4Z"/><path d="M7.2 19.2c2.3.5 4.2-.8 4.8-4.4-3.2-.6-5.2.6-6 2.7l1.5.3-.3 1.4Z"/></svg>`,
+    lotus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5c2.2 3 2.5 6.4 0 9.5-2.5-3.1-2.2-6.5 0-9.5Z"/><path d="M12 14c3.4-.6 5.8-3.2 6.2-6.8-2.6.6-4.7 2.5-6.2 6.8Z"/><path d="M12 14c-3.4-.6-5.8-3.2-6.2-6.8 2.6.6 4.7 2.5 6.2 6.8Z"/><path d="M4 17.5c2.6.8 5.3 1.2 8 1.2s5.4-.4 8-1.2"/><path d="M7.2 20.2c1.6.4 3.2.6 4.8.6s3.2-.2 4.8-.6"/></svg>`,
+    orchid: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.8c1.9 1.6 2.2 3.9 0 6.2-2.2-2.3-1.9-4.6 0-6.2Z"/><path d="M12 10c3.6-2.8 7.5-2.2 8.2 1.2.6 2.8-3.2 4.5-8.2 1.2Z"/><path d="M12 10C8.4 7.2 4.5 7.8 3.8 11.2c-.6 2.8 3.2 4.5 8.2 1.2Z"/><path d="M10 13.2c-.8 2.8.6 5.2 2 5.2s2.8-2.4 2-5.2"/></svg>`,
+    daisy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10.5" r="2.5"/><ellipse cx="12" cy="5.2" rx="1.5" ry="2.6"/><ellipse cx="12" cy="15.8" rx="1.5" ry="2.6"/><ellipse cx="6.7" cy="10.5" rx="2.6" ry="1.5"/><ellipse cx="17.3" cy="10.5" rx="2.6" ry="1.5"/><path d="M12 18.4V21.5"/></svg>`,
+    teddy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="6.5" r="2.6"/><circle cx="17.5" cy="6.5" r="2.6"/><circle cx="12" cy="12.2" r="6.6"/><ellipse cx="12" cy="13.8" rx="2.7" ry="2.1"/><circle cx="9.6" cy="10.5" r=".7" fill="currentColor"/><circle cx="14.4" cy="10.5" r=".7" fill="currentColor"/><path d="M12 12.8v1.4M10.8 14.6c.7.6 1.7.6 2.4 0"/></svg>`,
+    birthday: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2c1.2 1.4 1.2 2.7 0 3.5-1.2-.8-1.2-2.1 0-3.5Z"/><path d="M12 6.8v3"/><rect x="6.5" y="9.8" width="11" height="4.4" rx="1.4"/><rect x="4.2" y="14.2" width="15.6" height="5.6" rx="1.6"/><path d="M4.2 17c2 .9 3.6-.9 5.2 0s3.2.9 5.2 0 3.2-.9 5.2 0"/></svg>`,
+    marriage: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.2" cy="14.2" r="5.2"/><circle cx="14.8" cy="14.2" r="5.2"/><path d="M14.8 4.2 17.2 6.4 14.8 9 12.4 6.4 14.8 4.2Z"/><path d="M9.2 4.2v1.6M6.5 5.6l1.2 1.1"/></svg>`,
+    sparkles: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/><path d="M5 16l.7 1.6L7.3 18l-1.6.7L5 20.3l-.7-1.6L2.7 18l1.6-.7L5 16Z"/></svg>`,
+    photo: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.6"/><circle cx="8.8" cy="9.5" r="1.6"/><path d="m20.5 15.2-4.6-4.4a1.4 1.4 0 0 0-2 0l-6.4 6.2"/><path d="m14.5 16.5 2-1.8"/></svg>`,
+  };
+
+  const PALETTES = {
+    rose: {
+      pink: "#ff69aa",
+      soft: "#ffb6d9",
+      white: "#fff0f6",
+      rgb: "255, 105, 170",
+      btnA: "#f262a2",
+      btnB: "#d02e7c",
+      hueShift: 0.0,
+      glowOuter: "rgba(255, 80, 158, 0.95)",
+      glowMid: "rgba(255, 130, 190, 0.95)",
+      glowEdge: "rgba(255, 190, 224, 0.98)",
+      fillOuter: [255, 90, 162],
+      fillMid: [255, 130, 192],
+      stroke: [255, 215, 238],
+    },
+    ruby: {
+      pink: "#ff4d6d",
+      soft: "#ff9eb0",
+      white: "#fff0f3",
+      rgb: "255, 77, 109",
+      btnA: "#ff4d6d",
+      btnB: "#b5173c",
+      hueShift: 0.42,
+      glowOuter: "rgba(255, 55, 90, 0.95)",
+      glowMid: "rgba(255, 110, 135, 0.95)",
+      glowEdge: "rgba(255, 185, 200, 0.98)",
+      fillOuter: [255, 65, 95],
+      fillMid: [255, 115, 140],
+      stroke: [255, 205, 215],
+    },
+    gold: {
+      pink: "#ffaa5c",
+      soft: "#ffd6a8",
+      white: "#fff8f0",
+      rgb: "255, 170, 92",
+      btnA: "#ffaa5c",
+      btnB: "#d96b27",
+      hueShift: 0.95,
+      glowOuter: "rgba(255, 150, 60, 0.95)",
+      glowMid: "rgba(255, 190, 120, 0.95)",
+      glowEdge: "rgba(255, 228, 190, 0.98)",
+      fillOuter: [255, 155, 65],
+      fillMid: [255, 195, 130],
+      stroke: [255, 236, 205],
+    },
+    lavender: {
+      pink: "#b57aff",
+      soft: "#d9b8ff",
+      white: "#f8f0ff",
+      rgb: "181, 122, 255",
+      btnA: "#b57aff",
+      btnB: "#7b3fe4",
+      hueShift: -0.78,
+      glowOuter: "rgba(165, 95, 255, 0.95)",
+      glowMid: "rgba(195, 150, 255, 0.95)",
+      glowEdge: "rgba(226, 205, 255, 0.98)",
+      fillOuter: [170, 100, 255],
+      fillMid: [200, 155, 255],
+      stroke: [232, 215, 255],
+    },
+    ice: {
+      pink: "#5cc8ff",
+      soft: "#a8e2ff",
+      white: "#f0faff",
+      rgb: "92, 200, 255",
+      btnA: "#5cc8ff",
+      btnB: "#1e88d8",
+      hueShift: -1.65,
+      glowOuter: "rgba(70, 185, 255, 0.95)",
+      glowMid: "rgba(135, 212, 255, 0.95)",
+      glowEdge: "rgba(205, 240, 255, 0.98)",
+      fillOuter: [75, 190, 255],
+      fillMid: [140, 215, 255],
+      stroke: [215, 244, 255],
+    },
+    champagne: {
+      pink: "#ff9ebb",
+      soft: "#ffd8c8",
+      white: "#fff8f5",
+      rgb: "255, 158, 187",
+      btnA: "#f08cae",
+      btnB: "#c95a7e",
+      hueShift: 0.0,
+      glowOuter: "rgba(255, 138, 165, 0.95)",
+      glowMid: "rgba(255, 192, 178, 0.95)",
+      glowEdge: "rgba(255, 236, 224, 0.98)",
+      fillOuter: [255, 142, 170],
+      fillMid: [255, 196, 182],
+      stroke: [255, 240, 228],
+    },
+  };
+
+  const SCENE_NATURAL_UI = {
+    lilies: "rose",
+    "grand-bouquet": "rose",
+    roses: "ruby",
+    tulips: "rose",
+    sunflowers: "gold",
+    sakura: "rose",
+    lotus: "rose",
+    orchids: "lavender",
+    daisies: "lavender",
+    teddy: "champagne",
+    birthday: "rose",
+    marriage: "champagne",
+    "love-rose": "rose",
+  };
+
+  function getActiveSceneMeta(sceneId) {
+    if (window.ScenesData && window.ScenesData.getSceneMeta) {
+      return window.ScenesData.getSceneMeta(sceneId);
+    }
+    return {
+      id: "lilies",
+      name: "Glowing Lilies",
+      subtitle: "Stargazer lilies, peonies & hearts",
+      icon: "lily",
+      eyebrow: "A very important & scientific question",
+      defaultQuestion: "Wait\u2026 {name}, do you promise to smile if I show you something pretty?",
+      okayLabel: "Okay, show me",
+      noLines: [
+        "(Nice try, that button is just for decoration)",
+        "(Still no? The flowers are waiting for you)",
+        "(Okay I'm moving it, click the pink button)",
+        "(I know you want to click okay)",
+      ],
+    };
+  }
+
+  function lookupCatalogPiece(slug) {
+    const cat = window.ASCII_MAGIC_CATALOG;
+    if (!cat || !cat.pieces) return null;
+    for (const row of cat.pieces) {
+      if (row[0] === slug) {
+        return {
+          slug: row[0],
+          name: row[1],
+          catIdx: row[2],
+          catName: (cat.cats[row[2]] && cat.cats[row[2]][1]) || "Art",
+          cols: row[3],
+          rows: row[4],
+          fps: row[5],
+          tags: row[7],
+          note: row[8],
+        };
+      }
+    }
+    return null;
+  }
+
+  function resolveTheme(colorKey, sceneId) {
+    if (!colorKey || colorKey === "auto") {
+      const uiKey = SCENE_NATURAL_UI[sceneId] || "rose";
+      return { ...(PALETTES[uiKey] || PALETTES.rose), hueShift: 0.0 };
+    }
+    return PALETTES[colorKey] || { ...PALETTES.rose, hueShift: 0.0 };
+  }
+
+  function applyTheme(colorKey, sceneId) {
+    const t = resolveTheme(colorKey, sceneId);
+    const root = document.documentElement.style;
+    root.setProperty("--pink", t.pink);
+    root.setProperty("--pink-soft", t.soft);
+    root.setProperty("--rose-white", t.white);
+    root.setProperty("--accent-rgb", t.rgb);
+    root.setProperty("--btn-a", t.btnA);
+    root.setProperty("--btn-b", t.btnB);
+    return t;
+  }
+
+  const generator = document.getElementById("generator");
+  const modeTabs = document.getElementById("gen-mode-tabs");
+  const panelScene = document.getElementById("panel-scene");
+  const panelLibrary = document.getElementById("panel-library");
+  const panelPhoto = document.getElementById("panel-photo");
+
+  const scenePicker = document.getElementById("scene-picker");
+  const sceneActiveSub = document.getElementById("scene-active-sub");
+  const roseStyleRow = document.getElementById("rose-style-row");
+  const roseStylePills = document.getElementById("rose-style-pills");
+
+  const libActiveName = document.getElementById("lib-active-name");
+  const libSearchInput = document.getElementById("lib-search");
+  const libStyleBtn = document.getElementById("lib-style-btn");
+  const libCatsEl = document.getElementById("lib-cats");
+  const libGridEl = document.getElementById("lib-grid");
+
+  const photoStatus = document.getElementById("photo-status");
+  const photoDropzone = document.getElementById("photo-dropzone");
+  const photoFileInput = document.getElementById("photo-file-input");
+  const photoPreviewImg = document.getElementById("photo-preview-img");
+  const photoDropPrompt = document.getElementById("photo-drop-prompt");
+  const photoMotionPills = document.getElementById("photo-motion-pills");
+  const photoSurfacePills = document.getElementById("photo-surface-pills");
+  const photoWordInput = document.getElementById("photo-word-input");
+
+  const nameInput = document.getElementById("name-input");
+  const songInput = document.getElementById("song-input");
+  const msgInput = document.getElementById("msg-input");
+  const colorPicker = document.getElementById("color-picker");
+  const generatedUrlInput = document.getElementById("generated-url");
+  const genHint = document.getElementById("gen-hint");
+  const btnCopy = document.getElementById("btn-copy");
+  const btnPreview = document.getElementById("btn-preview");
+
+  const gate = document.getElementById("gate");
+  const gateEmblem = document.getElementById("gate-emblem");
+  const gateEyebrow = document.getElementById("gate-eyebrow");
+  const gateQuestion = document.getElementById("gate-question");
+  const gateSub = document.getElementById("gate-sub");
+  const btnOkay = document.getElementById("btn-okay");
+  const btnNo = document.getElementById("btn-no");
+  const stage = document.getElementById("stage");
+  let canvas = document.getElementById("scene-canvas");
+  const btnBackGen = document.getElementById("btn-back-gen");
+  const stageCtrlBtn = document.getElementById("stage-ctrl-btn");
+  const stageStyleBtn = document.getElementById("stage-style-btn");
+  const hudName = document.getElementById("hud-name");
+  const hudStats = document.getElementById("hud-stats");
+  const hudLetters = document.getElementById("hud-letters");
+  const musicDock = document.getElementById("music-dock");
+  const musicToggle = document.getElementById("music-toggle");
+  const musicLabel = document.getElementById("music-label");
+  const spotifyWrap = document.getElementById("spotify-wrap");
+  const spotifyToggle = document.getElementById("spotify-toggle");
+  const spotifyToggleLabel = document.getElementById("spotify-toggle-label");
+  const spotifyOpen = document.getElementById("spotify-open");
+  const spotifyHost = document.getElementById("spotify-host");
+  const ytHost = document.getElementById("yt-host");
+
+  const activeSceneMeta = getActiveSceneMeta(rawScene);
+  const activeLibInfo = isLibMode ? lookupCatalogPiece(rawLib) : null;
+
+  let ctx2d = null;
+  let sim = null;
+  let simPromise = null;
+  let animId = null;
+  let startTime = 0;
+  let noCount = 0;
+  let running = false;
+  let resizeTimer = null;
+  let ytIframe = null;
+  let musicPaused = false;
+
+  function parseSongUrl(raw) {
+    if (!raw) return null;
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    let url;
+    try {
+      url = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : "https://" + trimmed);
+    } catch (_) {
+      return null;
+    }
+    const host = url.hostname.toLowerCase().replace(/^www\./, "");
+
+    if (host === "youtu.be") {
+      const id = url.pathname.split("/").filter(Boolean)[0];
+      if (id && /^[a-zA-Z0-9_-]{6,20}$/.test(id)) {
+        return { type: "youtube", id, share: `https://youtu.be/${id}` };
+      }
+    }
+    if (host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com") {
+      const v = url.searchParams.get("v");
+      if (v && /^[a-zA-Z0-9_-]{6,20}$/.test(v)) {
+        return { type: "youtube", id: v, share: `https://youtu.be/${v}` };
+      }
+      const parts = url.pathname.split("/").filter(Boolean);
+      if ((parts[0] === "shorts" || parts[0] === "embed" || parts[0] === "live") && parts[1] && /^[a-zA-Z0-9_-]{6,20}$/.test(parts[1])) {
+        return { type: "youtube", id: parts[1], share: `https://youtu.be/${parts[1]}` };
+      }
+    }
+
+    if (host === "open.spotify.com") {
+      const parts = url.pathname.split("/").filter(Boolean);
+      const offset = parts[0] && parts[0].startsWith("intl-") ? 1 : 0;
+      const kind = parts[offset];
+      const id = parts[offset + 1];
+      if (["track", "album", "playlist", "episode"].includes(kind) && id && /^[a-zA-Z0-9]{10,40}$/.test(id)) {
+        return { type: "spotify", kind, id, share: `https://open.spotify.com/${kind}/${id}` };
+      }
+    }
+    return null;
+  }
+
+  function cleanBaseUrl() {
+    const u = new URL(window.location.href);
+    u.search = "";
+    u.hash = "";
+    return u;
+  }
+
+  function initGeneratorMode() {
+    generator.classList.remove("hidden");
+    gate.classList.add("hidden");
+
+    const catalog = (window.ScenesData && window.ScenesData.SCENE_CATALOG) || [activeSceneMeta];
+    const amaCat = window.ASCII_MAGIC_CATALOG || { cats: [], pieces: [] };
+
+    let genMode = "scene"; // "scene" | "library" | "photo"
+    let selectedScene = activeSceneMeta.id || "lilies";
+    let selectedRoseStyle = ["stardust", "smoke", "velvet"].includes(rawRoseStyle) ? rawRoseStyle : "stardust";
+    let selectedColor = rawColor && (rawColor === "auto" || PALETTES[rawColor]) ? rawColor : "auto";
+
+    // Library state
+    let selectedLibSlug = "aurora-curtains";
+    let selectedLibCat = -1; // -1 = all
+    let libGlowStyle = "glow";
+
+    // Photo state
+    let selectedSample = "aurora";
+    let selectedPhotoHashData = ""; // #p=<compact dataUrl>
+    let selectedPhotoKey = "";      // &pk=<localStorage key>
+    let selectedMotion = "bloom";
+    let selectedSurface = "glyphs";
+
+    // 1. Populate 13 Bouquet/Occasion chips
+    if (scenePicker) {
+      scenePicker.innerHTML = "";
+      for (const sc of catalog) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "scene-chip" + (sc.id === selectedScene ? " is-active" : "");
+        btn.dataset.scene = sc.id;
+        btn.setAttribute("role", "radio");
+        btn.setAttribute("aria-checked", String(sc.id === selectedScene));
+        btn.title = `${sc.name} — ${sc.subtitle}`;
+        const svg = SCENE_ICONS[sc.icon] || SCENE_ICONS.lily;
+        btn.innerHTML = `<span class="scene-chip-icon" aria-hidden="true">${svg}</span><span class="scene-chip-label">${sc.name}</span>`;
+        scenePicker.appendChild(btn);
+      }
+    }
+
+    // 2. Populate 734-Piece Categories + Searchable Grid
+    function renderLibCategories() {
+      if (!libCatsEl) return;
+      libCatsEl.innerHTML = "";
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = "cat-pill" + (selectedLibCat === -1 ? " is-active" : "");
+      allBtn.textContent = `All (${amaCat.pieces.length})`;
+      allBtn.dataset.cat = "-1";
+      libCatsEl.appendChild(allBtn);
+
+      amaCat.cats.forEach((c, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "cat-pill" + (selectedLibCat === idx ? " is-active" : "");
+        b.textContent = c[1];
+        b.dataset.cat = String(idx);
+        libCatsEl.appendChild(b);
+      });
+    }
+
+    function renderLibGrid() {
+      if (!libGridEl) return;
+      const q = (libSearchInput ? libSearchInput.value : "").trim().toLowerCase();
+      libGridEl.innerHTML = "";
+      const matches = [];
+      for (const row of amaCat.pieces) {
+        if (selectedLibCat >= 0 && row[2] !== selectedLibCat) continue;
+        if (q) {
+          const hay = `${row[0]} ${row[1]} ${row[7] || ""}`.toLowerCase();
+          if (!hay.includes(q)) continue;
+        }
+        matches.push(row);
+      }
+
+      const shown = matches.slice(0, 64);
+      if (shown.length === 0) {
+        libGridEl.innerHTML = `<div class="lib-item-meta" style="grid-column:1/-1;padding:10px">No matching pieces found.</div>`;
+        return;
+      }
+
+      for (const row of shown) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "lib-item" + (row[0] === selectedLibSlug ? " is-active" : "");
+        btn.dataset.slug = row[0];
+        const catTitle = (amaCat.cats[row[2]] && amaCat.cats[row[2]][1]) || "";
+        btn.title = row[7] ? `${row[1]} (${catTitle}) — ${row[7].replace(/,/g, ", ")}` : row[1];
+        btn.innerHTML = `<span class="lib-item-title">${row[1]}</span><span class="lib-item-meta">${catTitle} · ${row[3]}×${row[4]}</span>`;
+        libGridEl.appendChild(btn);
+      }
+      if (matches.length > 64) {
+        const more = document.createElement("div");
+        more.className = "lib-item-meta";
+        more.style.cssText = "grid-column:1/-1;text-align:center;padding:6px 4px;";
+        more.textContent = `Showing 64 of ${matches.length} — type in search to filter all 734`;
+        libGridEl.appendChild(more);
+      }
+    }
+
+    // 3. Handle Photo Intake (Drop / Browse / Ctrl+V / Starters)
+    function applyStarter(kind) {
+      if (!window.PhotoEngineGL) return;
+      selectedSample = kind;
+      selectedPhotoHashData = "";
+      selectedPhotoKey = "";
+      const sampleCv = window.PhotoEngineGL.generateSampleCanvas(kind);
+      photoPreviewImg.src = sampleCv.toDataURL("image/png");
+      photoPreviewImg.classList.remove("hidden");
+      photoDropPrompt.innerHTML = `<span class="photo-drop-title">Starter: ${kind[0].toUpperCase() + kind.slice(1)}</span><span class="photo-drop-hint">Or drop/paste any Pinterest photo to replace</span>`;
+      if (photoStatus) photoStatus.textContent = `Ready · Starter preset`;
+      photoDropzone.parentElement.querySelectorAll(".starter-pill").forEach((b) => {
+        b.classList.toggle("is-active", b.dataset.sample === kind);
+      });
+      if (kind === "aurora" && selectedMotion !== "aurora") {
+        setPhotoMotion("aurora");
+      }
+      syncUrl();
+    }
+
+    function handlePhotoSource(imgOrFile) {
+      if (!window.PhotoEngineGL) return;
+      const processImg = (imgEl) => {
+        const maxSide = 840;
+        const sc = Math.min(1, maxSide / Math.max(imgEl.naturalWidth || imgEl.width, imgEl.naturalHeight || imgEl.height));
+        const w = Math.max(32, Math.round((imgEl.naturalWidth || imgEl.width) * sc));
+        const h = Math.max(32, Math.round((imgEl.naturalHeight || imgEl.height) * sc));
+        const cv = document.createElement("canvas");
+        cv.width = w;
+        cv.height = h;
+        cv.getContext("2d").drawImage(imgEl, 0, 0, w, h);
+
+        const compact = window.PhotoEngineGL.encodeCompactShareDataUrl(cv);
+        const hdUrl = cv.toDataURL("image/webp", 0.85);
+        const pk = Math.random().toString(36).slice(2, 10);
+        try {
+          // Keep up to 3 recent uploaded images locally so Open Link renders full HD on this browser
+          localStorage.setItem(`gl_photo_${pk}`, hdUrl);
+        } catch (_) { }
+
+        selectedSample = "";
+        selectedPhotoHashData = compact;
+        selectedPhotoKey = pk;
+        photoPreviewImg.src = hdUrl;
+        photoPreviewImg.classList.remove("hidden");
+        photoDropPrompt.innerHTML = `<span class="photo-drop-title">Custom photo loaded (${w}×${h})</span><span class="photo-drop-hint">Embedded in share link (${Math.round(compact.length / 102) / 10} KB)</span>`;
+        if (photoStatus) photoStatus.textContent = "Ready · Shareable anywhere!";
+        photoDropzone.parentElement.querySelectorAll(".starter-pill").forEach((b) => b.classList.remove("is-active"));
+        syncUrl();
+      };
+
+      if (imgOrFile instanceof File || imgOrFile instanceof Blob) {
+        const url = URL.createObjectURL(imgOrFile);
+        window.PhotoEngineGL.loadImageFromBlobOrUrl(url)
+          .then((img) => {
+            processImg(img);
+            URL.revokeObjectURL(url);
+          })
+          .catch(() => {
+            URL.revokeObjectURL(url);
+            if (genHint) genHint.textContent = "Could not read that image file.";
+          });
+      }
+    }
+
+    function setPhotoMotion(m) {
+      selectedMotion = m;
+      if (photoMotionPills) {
+        photoMotionPills.querySelectorAll(".mini-pill-btn").forEach((b) => {
+          b.classList.toggle("is-active", b.dataset.motion === m);
+        });
+      }
+    }
+
+    function setPhotoSurface(s) {
+      selectedSurface = s;
+      if (photoSurfacePills) {
+        photoSurfacePills.querySelectorAll(".mini-pill-btn").forEach((b) => {
+          b.classList.toggle("is-active", b.dataset.surface === s);
+        });
+      }
+    }
+
+    function buildActiveShareUrl(forPreviewOrCopy) {
+      const nameVal = nameInput.value.trim();
+      const songVal = songInput.value.trim();
+      const msgVal = msgInput ? msgInput.value.trim() : "";
+      const u = cleanBaseUrl();
+
+      if (genMode === "scene") {
+        const finalName = nameVal || (forPreviewOrCopy ? "" : "Sarah");
+        if (finalName) u.searchParams.set("name", finalName);
+        if (selectedScene && selectedScene !== "lilies") u.searchParams.set("v", selectedScene);
+        if (selectedScene === "love-rose" && selectedRoseStyle && selectedRoseStyle !== "stardust") {
+          u.searchParams.set("rstyle", selectedRoseStyle);
+        }
+      } else if (genMode === "library") {
+        if (nameVal) u.searchParams.set("name", nameVal);
+        u.searchParams.set("lib", selectedLibSlug);
+        if (libGlowStyle !== "glow") u.searchParams.set("style", libGlowStyle);
+      } else {
+        if (nameVal) u.searchParams.set("name", nameVal);
+        if (selectedPhotoHashData) {
+          if (selectedPhotoKey) u.searchParams.set("pk", selectedPhotoKey);
+          u.hash = "p=" + encodeURIComponent(selectedPhotoHashData);
+        } else {
+          u.searchParams.set("sample", selectedSample || "aurora");
+        }
+        if (selectedMotion !== "bloom") u.searchParams.set("mot", selectedMotion);
+        if (selectedSurface !== "glyphs") u.searchParams.set("surf", selectedSurface);
+        const wv = photoWordInput ? photoWordInput.value.trim() : "";
+        if (wv) u.searchParams.set("w", wv);
+      }
+
+      const parsedSong = parseSongUrl(songVal);
+      if (parsedSong) u.searchParams.set("song", parsedSong.share);
+      if (msgVal) u.searchParams.set("msg", msgVal.slice(0, 120));
+      if (selectedColor && selectedColor !== "auto" && PALETTES[selectedColor]) {
+        u.searchParams.set("c", selectedColor);
+      }
+      return u.toString();
+    }
+
+    function syncCopyText() {
+      if (genMode === "scene") {
+        const meta = getActiveSceneMeta(selectedScene);
+        if (sceneActiveSub) sceneActiveSub.textContent = meta.subtitle;
+        if (roseStyleRow) roseStyleRow.classList.toggle("hidden", selectedScene !== "love-rose");
+        if (msgInput) {
+          const previewQ = meta.defaultQuestion.replace(/\{name\}/g, nameInput.value.trim() || "Sarah");
+          msgInput.placeholder = `Optional question (Default: "${previewQ.slice(0, 38)}…")`;
+        }
+        applyTheme(selectedColor, selectedScene);
+      } else if (genMode === "library") {
+        const info = lookupCatalogPiece(selectedLibSlug);
+        if (libActiveName && info) libActiveName.textContent = info.name;
+        if (msgInput) msgInput.placeholder = "Optional: Custom gate question (use {name})";
+        applyTheme(selectedColor, "lilies");
+      } else {
+        if (msgInput) msgInput.placeholder = "Optional: Custom gate question (use {name})";
+        applyTheme(selectedColor, "orchids");
+      }
+    }
+
+    function syncUrl() {
+      generatedUrlInput.value = buildActiveShareUrl(false);
+      const songVal = songInput.value.trim();
+      if (songVal && !parseSongUrl(songVal)) {
+        genHint.textContent = "Paste a valid YouTube or Spotify song link (or leave empty).";
+      } else {
+        genHint.textContent = "";
+      }
+    }
+
+    function switchMode(newMode) {
+      genMode = newMode;
+      modeTabs.querySelectorAll(".mode-tab").forEach((t) => {
+        const active = t.dataset.mode === newMode;
+        t.classList.toggle("is-active", active);
+        t.setAttribute("aria-selected", String(active));
+      });
+      panelScene.classList.toggle("hidden", newMode !== "scene");
+      panelLibrary.classList.toggle("hidden", newMode !== "library");
+      panelPhoto.classList.toggle("hidden", newMode !== "photo");
+      syncCopyText();
+      syncUrl();
+    }
+
+    if (modeTabs) {
+      modeTabs.addEventListener("click", (e) => {
+        const tab = e.target.closest(".mode-tab");
+        if (tab && tab.dataset.mode) switchMode(tab.dataset.mode);
+      });
+    }
+
+    if (colorPicker) {
+      colorPicker.querySelectorAll(".swatch").forEach((s) => {
+        s.classList.toggle("is-active", (s.dataset.theme || "auto") === selectedColor);
+      });
+      colorPicker.addEventListener("click", (e) => {
+        const btn = e.target.closest(".swatch");
+        if (!btn) return;
+        selectedColor = btn.dataset.theme || "auto";
+        colorPicker.querySelectorAll(".swatch").forEach((s) => s.classList.toggle("is-active", s === btn));
+        syncCopyText();
+        syncUrl();
+      });
+    }
+
+    if (scenePicker) {
+      scenePicker.addEventListener("click", (e) => {
+        const chip = e.target.closest(".scene-chip");
+        if (!chip) return;
+        selectedScene = chip.dataset.scene || "lilies";
+        scenePicker.querySelectorAll(".scene-chip").forEach((c) => {
+          const active = c === chip;
+          c.classList.toggle("is-active", active);
+          c.setAttribute("aria-checked", String(active));
+        });
+        syncCopyText();
+        syncUrl();
+      });
+    }
+
+    if (roseStylePills) {
+      roseStylePills.querySelectorAll(".mini-pill-btn").forEach((b) => {
+        b.classList.toggle("is-active", b.dataset.rstyle === selectedRoseStyle);
+      });
+      roseStylePills.addEventListener("click", (e) => {
+        const b = e.target.closest(".mini-pill-btn");
+        if (!b || !b.dataset.rstyle) return;
+        selectedRoseStyle = b.dataset.rstyle;
+        roseStylePills.querySelectorAll(".mini-pill-btn").forEach((el) => {
+          el.classList.toggle("is-active", el === b);
+        });
+        syncUrl();
+      });
+    }
+
+    if (libCatsEl) {
+      libCatsEl.addEventListener("click", (e) => {
+        const p = e.target.closest(".cat-pill");
+        if (!p) return;
+        selectedLibCat = parseInt(p.dataset.cat, 10);
+        renderLibCategories();
+        renderLibGrid();
+      });
+    }
+
+    if (libGridEl) {
+      libGridEl.addEventListener("click", (e) => {
+        const item = e.target.closest(".lib-item");
+        if (!item) return;
+        selectedLibSlug = item.dataset.slug;
+        libGridEl.querySelectorAll(".lib-item").forEach((el) => {
+          el.classList.toggle("is-active", el === item);
+        });
+        syncCopyText();
+        syncUrl();
+      });
+    }
+
+    if (libSearchInput) {
+      libSearchInput.addEventListener("input", renderLibGrid);
+    }
+
+    if (libStyleBtn) {
+      libStyleBtn.addEventListener("click", () => {
+        libGlowStyle = libGlowStyle === "glow" ? "native" : "glow";
+        libStyleBtn.classList.toggle("is-active", libGlowStyle === "glow");
+        libStyleBtn.textContent = libGlowStyle === "glow" ? "Neon Glow" : "Native";
+        syncUrl();
+      });
+    }
+
+    if (photoDropzone) {
+      photoDropzone.addEventListener("click", () => photoFileInput.click());
+      photoDropzone.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          photoFileInput.click();
+        }
+      });
+      photoDropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        photoDropzone.classList.add("is-drag");
+      });
+      photoDropzone.addEventListener("dragleave", () => photoDropzone.classList.remove("is-drag"));
+      photoDropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        photoDropzone.classList.remove("is-drag");
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f && f.type.startsWith("image/")) handlePhotoSource(f);
+      });
+    }
+
+    if (photoFileInput) {
+      photoFileInput.addEventListener("change", () => {
+        const f = photoFileInput.files && photoFileInput.files[0];
+        if (f) handlePhotoSource(f);
+      });
+    }
+
+    document.addEventListener("paste", (e) => {
+      if (genMode !== "photo") return;
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          const blob = item.getAsFile();
+          if (blob) handlePhotoSource(blob);
+          break;
+        }
+      }
+    });
+
+    panelPhoto.querySelectorAll(".starter-pill").forEach((b) => {
+      b.addEventListener("click", () => applyStarter(b.dataset.sample));
+    });
+
+    if (photoMotionPills) {
+      photoMotionPills.addEventListener("click", (e) => {
+        const b = e.target.closest(".mini-pill-btn");
+        if (!b) return;
+        setPhotoMotion(b.dataset.motion);
+        syncUrl();
+      });
+    }
+
+    if (photoSurfacePills) {
+      photoSurfacePills.addEventListener("click", (e) => {
+        const b = e.target.closest(".mini-pill-btn");
+        if (!b) return;
+        setPhotoSurface(b.dataset.surface);
+        syncUrl();
+      });
+    }
+
+    if (photoWordInput) photoWordInput.addEventListener("input", syncUrl);
+
+    nameInput.addEventListener("input", () => {
+      syncCopyText();
+      syncUrl();
+    });
+    songInput.addEventListener("input", syncUrl);
+    if (msgInput) msgInput.addEventListener("input", syncUrl);
+
+    const onEnter = (e) => {
+      if (e.key === "Enter" && document.activeElement !== libSearchInput) {
+        e.preventDefault();
+        btnPreview.click();
+      }
+    };
+    nameInput.addEventListener("keydown", onEnter);
+    songInput.addEventListener("keydown", onEnter);
+    if (msgInput) msgInput.addEventListener("keydown", onEnter);
+
+    function validateBeforeAction() {
+      const val = nameInput.value.trim();
+      if (genMode === "scene" && !val) {
+        genHint.textContent = "Type a name first.";
+        nameInput.focus();
+        return false;
+      }
+      const songVal = songInput.value.trim();
+      if (songVal && !parseSongUrl(songVal)) {
+        genHint.textContent = "That doesn't look like a YouTube or Spotify link.";
+        songInput.focus();
+        return false;
+      }
+      return true;
+    }
+
+    btnCopy.addEventListener("click", async () => {
+      if (!validateBeforeAction()) return;
+      const shareUrl = buildActiveShareUrl(true);
+      generatedUrlInput.value = shareUrl;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        genHint.textContent = "Link copied! Ready to send.";
+      } catch (_) {
+        generatedUrlInput.select();
+        document.execCommand("copy");
+        genHint.textContent = "Link selected and copied!";
+      }
+    });
+
+    btnPreview.addEventListener("click", () => {
+      if (!validateBeforeAction()) return;
+      window.location.href = buildActiveShareUrl(true);
+    });
+
+    renderLibCategories();
+    renderLibGrid();
+    applyStarter("aurora");
+    syncCopyText();
+    syncUrl();
+    nameInput.focus();
+  }
+
+  function dodgeNoButton() {
+    noCount++;
+    const lines = activeSceneMeta.noLines && activeSceneMeta.noLines.length
+      ? activeSceneMeta.noLines
+      : ["(Nice try, that button is just for decoration)"];
+    gateSub.textContent = lines[Math.min(noCount - 1, lines.length - 1)];
+    gateSub.style.color = "var(--pink-soft)";
+    const maxDx = Math.min(180, Math.max(70, window.innerWidth * 0.28));
+    const dx = (Math.random() - 0.5) * maxDx;
+    const dy = (Math.random() - 0.5) * 70;
+    const scale = Math.max(0.55, 1 - noCount * 0.12);
+    btnNo.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
+    if (noCount >= 4) {
+      btnNo.style.opacity = "0.25";
+    }
+  }
+
+  function createNameCanvas(vw, vh, displayName, theme) {
+    const aspect = Math.max(0.35, Math.min(2.6, vw / Math.max(1, vh)));
+    const w = aspect >= 1 ? 1440 : Math.round(1440 * aspect);
+    const h = aspect >= 1 ? Math.round(1440 / aspect) : 1440;
+    const mc = document.createElement("canvas");
+    mc.width = w;
+    mc.height = h;
+    const mctx = mc.getContext("2d");
+
+    mctx.fillStyle = "#000000";
+    mctx.fillRect(0, 0, w, h);
+
+    if (!displayName) {
+      return mc;
+    }
+
+    const isArabic = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(displayName);
+    mctx.textAlign = "center";
+    mctx.textBaseline = "middle";
+    mctx.direction = isArabic ? "rtl" : "ltr";
+
+    const isPortrait = aspect < 0.9;
+    const isDesktopSide = aspect >= 1.15;
+    const cx = isDesktopSide ? w * 0.72 : w * 0.5;
+    const cy = isPortrait ? h * 0.165 : h * 0.45;
+    const fontFamily = isArabic
+      ? '"Amiri", Georgia, serif'
+      : '"Cormorant Garamond", Georgia, serif';
+
+    let fontSize = Math.round(
+      isPortrait
+        ? Math.min(w * 0.32, h * 0.13)
+        : (isDesktopSide ? Math.min(w * 0.13, h * 0.22) : Math.min(w * 0.56, h * 0.29))
+    );
+    mctx.font = `700 ${fontSize}px ${fontFamily}`;
+    const maxWidth = isPortrait ? w * 0.72 : (isDesktopSide ? w * 0.21 : w * 0.80);
+    const measured = mctx.measureText(displayName).width;
+    if (measured > maxWidth && measured > 0) {
+      fontSize = Math.max(42, Math.floor(fontSize * (maxWidth / measured)));
+    }
+
+    const bright = isPortrait || isDesktopSide;
+    mctx.save();
+    mctx.translate(cx, cy);
+    if (isDesktopSide && isArabic) {
+      mctx.scale(1.08, 1.0);
+    }
+    mctx.font = `700 ${fontSize}px ${fontFamily}`;
+    mctx.lineJoin = "round";
+
+    mctx.shadowColor = theme.glowOuter;
+    mctx.shadowBlur = 58;
+    mctx.fillStyle = `rgba(${theme.fillOuter.join(",")}, ${bright ? 0.26 : 0.16})`;
+    mctx.fillText(displayName, 0, 0);
+
+    mctx.shadowColor = theme.glowMid;
+    mctx.shadowBlur = 24;
+    mctx.fillStyle = `rgba(${theme.fillMid.join(",")}, ${bright ? 0.36 : 0.24})`;
+    mctx.fillText(displayName, 0, 0);
+
+    mctx.shadowColor = theme.glowEdge;
+    mctx.shadowBlur = 10;
+    mctx.lineWidth = Math.max(2, fontSize * (bright ? 0.018 : 0.014));
+    mctx.strokeStyle = `rgba(${theme.stroke.join(",")}, ${bright ? 0.84 : 0.62})`;
+    mctx.strokeText(displayName, 0, 0);
+    mctx.restore();
+
+    return mc;
+  }
+
+  function resetCanvasElement() {
+    const fresh = document.createElement("canvas");
+    fresh.id = "scene-canvas";
+    canvas.replaceWith(fresh);
+    canvas = fresh;
+    ctx2d = null;
+  }
+
+  function updateStageControlPill(builtSim) {
+    if (!stageCtrlBtn) return;
+    if (stageStyleBtn) {
+      stageStyleBtn.classList.add("hidden");
+      stageStyleBtn.onclick = null;
+    }
+    if (builtSim && builtSim.mode === "webgl2-rose") {
+      stageCtrlBtn.classList.remove("hidden");
+      stageCtrlBtn.textContent = "Tour: Auto";
+      stageCtrlBtn.onclick = () => {
+        const isAuto = builtSim.toggleTour();
+        stageCtrlBtn.textContent = isAuto ? "Tour: Auto" : "Resume Auto";
+      };
+      if (stageStyleBtn && builtSim.toggleRoseStyle) {
+        const labels = (window.LoveRoseGL && window.LoveRoseGL.ROSE_STYLE_LABELS) || {
+          stardust: "Style: Stardust",
+          smoke: "Style: Silk Smoke",
+          velvet: "Style: Velvet SSS",
+        };
+        const cur = builtSim.getRoseStyle ? builtSim.getRoseStyle() : rawRoseStyle;
+        stageStyleBtn.classList.remove("hidden");
+        stageStyleBtn.textContent = labels[cur] || labels.stardust;
+        stageStyleBtn.onclick = () => {
+          const next = builtSim.toggleRoseStyle();
+          stageStyleBtn.textContent = labels[next] || labels.stardust;
+        };
+      }
+    } else if (builtSim && builtSim.mode === "webgl2-library") {
+      stageCtrlBtn.classList.remove("hidden");
+      stageCtrlBtn.textContent = rawStyle === "native" ? "Style: Native" : "Style: Neon Glow";
+      stageCtrlBtn.onclick = () => {
+        const st = builtSim.toggleGlowStyle();
+        stageCtrlBtn.textContent = st === "glow" ? "Style: Neon Glow" : "Style: Native";
+      };
+    } else if (builtSim && builtSim.mode === "webgl2-photo" && builtSim.toggleSurfaceStyle) {
+      const surfLabel = (s) => (s === "stardust" ? "Style: Stardust" : s === "neon" ? "Style: Neon Silk" : "Style: Lilies Glyphs");
+      stageCtrlBtn.classList.remove("hidden");
+      stageCtrlBtn.textContent = surfLabel(builtSim.getSurfaceStyle ? builtSim.getSurfaceStyle() : rawSurface);
+      stageCtrlBtn.onclick = () => {
+        const st = builtSim.toggleSurfaceStyle();
+        stageCtrlBtn.textContent = surfLabel(st);
+      };
+    } else {
+      stageCtrlBtn.classList.add("hidden");
+      stageCtrlBtn.onclick = null;
+    }
+  }
+
+  async function buildSimulationAsync() {
+    if (sim && sim.destroy) {
+      sim.destroy();
+      sim = null;
+    }
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const theme = resolveTheme(rawColor, activeSceneMeta.id);
+    const nameCanvas = createNameCanvas(vw, vh, rawName, theme);
+
+    resetCanvasElement();
+
+    if (isPhotoMode && window.PhotoEngineGL) {
+      let srcEl = null;
+      if (rawPhotoKey) {
+        try {
+          const cached = localStorage.getItem(`gl_photo_${rawPhotoKey}`);
+          if (cached) srcEl = await window.PhotoEngineGL.loadImageFromBlobOrUrl(cached);
+        } catch (_) { }
+      }
+      if (!srcEl && hashPhotoUrl) {
+        srcEl = await window.PhotoEngineGL.loadImageFromBlobOrUrl(hashPhotoUrl);
+      }
+      if (!srcEl) {
+        srcEl = window.PhotoEngineGL.generateSampleCanvas(rawSample || "aurora");
+      }
+      const feat = window.PhotoEngineGL.analyzePhotoFeatures(srcEl);
+      const pSim = window.PhotoEngineGL.createPhotoSimulation(canvas, vw, vh, nameCanvas, feat, {
+        motion: rawMotion,
+        surface: rawSurface,
+        word: rawWord || rawName || "auralove",
+        hueShift: theme.hueShift,
+      });
+      if (pSim) {
+        sim = pSim;
+        updateStageControlPill(sim);
+        return sim;
+      }
+    }
+
+    if (isLibMode && window.AsciiLibraryGL) {
+      const libSim = await window.AsciiLibraryGL.createAsciiLibrarySimulation(
+        canvas,
+        vw,
+        vh,
+        nameCanvas,
+        rawLib,
+        theme.hueShift,
+        rawStyle,
+        rawLook
+      );
+      if (libSim) {
+        sim = libSim;
+        updateStageControlPill(sim);
+        return sim;
+      }
+    }
+
+    if (activeSceneMeta.id === "love-rose" && window.LoveRoseGL) {
+      const rSim = window.LoveRoseGL.createLoveRoseSimulation(canvas, vw, vh, nameCanvas, theme.hueShift, rawRoseStyle);
+      if (rSim) {
+        sim = rSim;
+        updateStageControlPill(sim);
+        return sim;
+      }
+    }
+
+    if (window.GlowingLiliesGL) {
+      try {
+        const glSim = window.GlowingLiliesGL.createWebGLLiliesSimulation(
+          canvas,
+          vw,
+          vh,
+          nameCanvas,
+          theme.hueShift,
+          activeSceneMeta.id
+        );
+        if (glSim) {
+          sim = glSim;
+          ctx2d = null;
+          updateStageControlPill(sim);
+          return sim;
+        }
+      } catch (err) {
+        console.warn("WebGL2 renderer unavailable, falling back to 2D CPU:", err);
+      }
+    }
+
+    resetCanvasElement();
+    ctx2d = canvas.getContext("2d", { alpha: false });
+    sim = window.GlowingLilies.createLiliesSimulation(vw, vh);
+    canvas.width = sim.width;
+    canvas.height = sim.height;
+    sim._nameCanvas = nameCanvas;
+    updateStageControlPill(sim);
+    return sim;
+  }
+
+  function ensureSimulation() {
+    if (!simPromise) {
+      simPromise = buildSimulationAsync();
+    }
+    return simPromise;
+  }
+
+  function frame(now) {
+    if (!running || !sim) return;
+    if (!startTime) startTime = now;
+    const t = (now - startTime) * 0.001;
+
+    const info = sim.stepFrame(t);
+
+    if (sim.mode === undefined && ctx2d) {
+      const [br, bg, bb] = sim.background;
+      ctx2d.globalCompositeOperation = "source-over";
+      ctx2d.fillStyle = `rgb(${br},${bg},${bb})`;
+      ctx2d.fillRect(0, 0, sim.width, sim.height);
+
+      const pulse = (0.86 + 0.14 * Math.sin(t * 1.4)) * Math.min(1, t / 1.8);
+      ctx2d.save();
+      ctx2d.globalAlpha = pulse;
+      ctx2d.drawImage(sim._nameCanvas, 0, 0, sim.width, sim.height);
+      ctx2d.restore();
+
+      ctx2d.save();
+      ctx2d.globalCompositeOperation = "lighter";
+      ctx2d.imageSmoothingEnabled = true;
+      ctx2d.drawImage(sim.glowSmallCanvas, 0, 0, sim.width, sim.height);
+      ctx2d.restore();
+
+      ctx2d.globalCompositeOperation = "source-over";
+      ctx2d.drawImage(sim.charCanvas, 0, 0);
+    }
+
+    const pctStr = String(info.bloomPct).padStart(3, " ");
+    hudStats.textContent = `bloom ${pctStr}%   glow 100%`;
+    const unit = info.hudSecondLabel || "letters";
+    hudLetters.textContent = `${unit} ${info.lettersCount.toLocaleString()}`;
+
+    animId = requestAnimationFrame(frame);
+  }
+
+  function initBouquetMode() {
+    generator.classList.add("hidden");
+    gate.classList.remove("hidden");
+
+    const themeSceneId = isPhotoMode ? "orchids" : (isLibMode ? "lilies" : activeSceneMeta.id);
+    applyTheme(rawColor, themeSceneId);
+
+    if (btnBackGen) {
+      btnBackGen.href = cleanBaseUrl().toString();
+    }
+
+    const who = rawName || "you";
+    if (isPhotoMode) {
+      document.title = rawName ? `For ${rawName} — Luminous Photo` : "Luminous Photo Animator";
+      hudName.textContent = rawName ? `for ${rawName}` : "luminous photo";
+      if (gateEmblem) gateEmblem.innerHTML = SCENE_ICONS.photo;
+      if (gateEyebrow) gateEyebrow.textContent = "A living memory in glowing light";
+      if (gateQuestion) {
+        gateQuestion.textContent = rawMsg
+          ? rawMsg.replace(/\{name\}/gi, who)
+          : `${rawName ? rawName + ", someone" : "Someone"} turned a special picture into glowing stardust for you\u2026 open it?`;
+      }
+      if (btnOkay) btnOkay.textContent = "Illuminate it";
+    } else if (isLibMode) {
+      const pieceName = (activeLibInfo && activeLibInfo.name) || rawLib;
+      document.title = rawName ? `For ${rawName} — ${pieceName}` : pieceName;
+      hudName.textContent = rawName ? `for ${rawName} · ${pieceName}` : pieceName;
+      if (gateEmblem) gateEmblem.innerHTML = SCENE_ICONS.sparkles;
+      if (gateEyebrow) gateEyebrow.textContent = activeLibInfo ? `${activeLibInfo.catName} · Animated World` : "Animated ASCII World";
+      if (gateQuestion) {
+        gateQuestion.textContent = rawMsg
+          ? rawMsg.replace(/\{name\}/gi, who)
+          : `${rawName ? rawName + ", ready" : "Ready"} to watch "${pieceName}" glow to life?`;
+      }
+      if (btnOkay) btnOkay.textContent = "Reveal it";
+    } else {
+      document.title = `For ${rawName} — ${activeSceneMeta.name}`;
+      hudName.textContent = `for ${rawName}`;
+      if (gateEmblem) gateEmblem.innerHTML = SCENE_ICONS[activeSceneMeta.icon] || SCENE_ICONS.lily;
+      if (gateEyebrow) gateEyebrow.textContent = activeSceneMeta.eyebrow;
+      if (gateQuestion) {
+        gateQuestion.textContent = rawMsg
+          ? rawMsg.replace(/\{name\}/gi, rawName)
+          : activeSceneMeta.defaultQuestion.replace(/\{name\}/g, rawName);
+      }
+      if (btnOkay && activeSceneMeta.okayLabel) btnOkay.textContent = activeSceneMeta.okayLabel;
+    }
+
+    btnNo.addEventListener("mouseenter", dodgeNoButton);
+    btnNo.addEventListener("click", (e) => {
+      e.preventDefault();
+      dodgeNoButton();
+    });
+
+    window.addEventListener("load", () => {
+      const init = () => {
+        ensureSimulation().catch((err) => console.error("Failed to preload scene:", err));
+      };
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => setTimeout(init, 30));
+      } else {
+        setTimeout(init, 80);
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        simPromise = buildSimulationAsync();
+        simPromise.catch((err) => console.error("Resize rebuild failed:", err));
+      }, 150);
+    });
+
+    const parsedSong = parseSongUrl(rawSong);
+    const startMusicOnGesture = () => {
+      if (!parsedSong || ytIframe || spotifyHost.childElementCount > 0) return;
+      musicDock.classList.remove("hidden");
+
+      if (parsedSong.type === "youtube") {
+        musicToggle.classList.remove("hidden");
+        const iframe = document.createElement("iframe");
+        iframe.src = `https://www.youtube.com/embed/${parsedSong.id}?autoplay=1&playsinline=1&enablejsapi=1&loop=1&playlist=${parsedSong.id}&rel=0`;
+        iframe.allow = "autoplay; encrypted-media; picture-in-picture";
+        iframe.setAttribute("playsinline", "1");
+        iframe.title = "Background song";
+        ytHost.appendChild(iframe);
+        ytIframe = iframe;
+
+        musicToggle.addEventListener("click", () => {
+          if (!ytIframe || !ytIframe.contentWindow) return;
+          musicPaused = !musicPaused;
+          ytIframe.contentWindow.postMessage(
+            JSON.stringify({
+              event: "command",
+              func: musicPaused ? "pauseVideo" : "playVideo",
+              args: "",
+            }),
+            "*"
+          );
+          musicToggle.classList.toggle("is-paused", musicPaused);
+          musicLabel.textContent = musicPaused ? "Paused" : "Playing";
+        });
+      } else if (parsedSong.type === "spotify") {
+        musicDock.classList.add("music-dock--spotify");
+        spotifyWrap.classList.remove("hidden");
+        spotifyOpen.href = parsedSong.share;
+
+        const iframe = document.createElement("iframe");
+        iframe.src = `https://open.spotify.com/embed/${parsedSong.kind}/${parsedSong.id}?utm_source=generator&theme=0`;
+        iframe.width = "100%";
+        iframe.height = "80";
+        iframe.frameBorder = "0";
+        iframe.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+        iframe.loading = "eager";
+        iframe.title = "Spotify song";
+        spotifyHost.appendChild(iframe);
+
+        const setCollapsed = (collapsed) => {
+          spotifyWrap.classList.toggle("is-collapsed", collapsed);
+          spotifyToggle.setAttribute("aria-expanded", String(!collapsed));
+          spotifyToggleLabel.textContent = collapsed ? "Spotify" : "Hide";
+        };
+        spotifyToggle.addEventListener("click", () => {
+          setCollapsed(!spotifyWrap.classList.contains("is-collapsed"));
+        });
+        let autoCollapsedOnce = false;
+        window.addEventListener("blur", () => {
+          if (!autoCollapsedOnce && document.activeElement === iframe) {
+            autoCollapsedOnce = true;
+            setTimeout(() => setCollapsed(true), 1200);
+          }
+        });
+      }
+    };
+
+    window.addEventListener("pagehide", () => {
+      running = false;
+      if (animId) cancelAnimationFrame(animId);
+      if (sim && typeof sim.destroy === "function") {
+        try { sim.destroy(); } catch (_) { }
+      }
+      try {
+        const gl = canvas.getContext("webgl2");
+        const lose = gl && gl.getExtension("WEBGL_lose_context");
+        if (lose) lose.loseContext();
+      } catch (_) { }
+    });
+
+    btnOkay.addEventListener("click", async () => {
+      startMusicOnGesture();
+      const origLabel = btnOkay.textContent;
+      btnOkay.disabled = true;
+      if (isLibMode && !sim) btnOkay.textContent = "Loading…";
+      try {
+        await ensureSimulation();
+      } catch (err) {
+        console.error("Failed to start scene:", err);
+        gateSub.textContent = "Could not load this animation — try another or refresh.";
+        btnOkay.disabled = false;
+        btnOkay.textContent = origLabel;
+        return;
+      }
+      gate.classList.add("fade-out");
+      stage.classList.remove("hidden");
+      stage.classList.add("visible");
+      if (!running) {
+        running = true;
+        startTime = 0;
+        animId = requestAnimationFrame(frame);
+      }
+    });
+  }
+
+  if (isSharedExperience) {
+    initBouquetMode();
+  } else {
+    initGeneratorMode();
+  }
+})();

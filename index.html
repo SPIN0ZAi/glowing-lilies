@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Glowing Lilies &amp; Bouquets</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="ambient-bg" aria-hidden="true"></div>
+
+  <!-- URL Generator (shown when landing at root with no ?name= / ?lib= / #p=) -->
+  <main id="generator" class="gate hidden" role="main" aria-labelledby="gen-title">
+    <div class="gate-card gen-card">
+      <p class="gate-eyebrow" id="gen-eyebrow">13 Luminous 3D Themes · 734 ASCII Worlds · Photo Animator</p>
+      <h1 id="gen-title" class="gate-title">
+        Create a glowing surprise link
+      </h1>
+      <p id="gen-sub" class="gate-sub">
+        Pick a 3D bouquet or 143-language rose, explore 734 animated worlds, or drop any picture to animate it in glowing light.
+      </p>
+
+      <div class="gen-form">
+        <!-- 3-Mode Studio Switcher -->
+        <div id="gen-mode-tabs" class="mode-tabs" role="tablist" aria-label="Studio mode">
+          <button class="mode-tab is-active" type="button" role="tab" aria-selected="true" data-mode="scene">Bouquets (13)</button>
+          <button class="mode-tab" type="button" role="tab" aria-selected="false" data-mode="library">734 ASCII Worlds</button>
+          <button class="mode-tab" type="button" role="tab" aria-selected="false" data-mode="photo">Animate Photo</button>
+        </div>
+
+        <!-- PANEL 1: 13 3D Bouquets, Themes & 143-Lang Rose -->
+        <div id="panel-scene" class="scene-picker-section">
+          <div class="scene-picker-head">
+            <span class="gen-colors-label">Scene &amp; Occasion</span>
+            <span id="scene-active-sub" class="scene-active-sub">Stargazer lilies, peonies &amp; hearts</span>
+          </div>
+          <div id="scene-picker" class="scene-grid" role="radiogroup" aria-label="Choose bouquet or occasion variation"></div>
+          <div id="rose-style-row" class="photo-ctrl-group rose-style-row hidden">
+            <span class="gen-colors-label">Rose Style</span>
+            <div id="rose-style-pills" class="pill-row">
+              <button class="mini-pill-btn is-active" type="button" data-rstyle="stardust">Stardust</button>
+              <button class="mini-pill-btn" type="button" data-rstyle="smoke">Silk Smoke</button>
+              <button class="mini-pill-btn" type="button" data-rstyle="velvet">Velvet SSS</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 2: 734 ascii-magic-art Worlds -->
+        <div id="panel-library" class="scene-picker-section hidden">
+          <div class="scene-picker-head">
+            <span class="gen-colors-label">ASCII Magic (734)</span>
+            <span id="lib-active-name" class="scene-active-sub">Aurora Curtains</span>
+          </div>
+          <div class="lib-controls">
+            <input
+              id="lib-search"
+              class="gen-input gen-input-song"
+              type="search"
+              autocomplete="off"
+              placeholder="Search 734 pieces (aurora, lotus, cake, galaxy…)"
+            />
+            <button id="lib-style-btn" class="mini-pill-btn is-active" type="button" title="Toggle Neon Bloom vs Native Halftone">
+              Neon Glow
+            </button>
+          </div>
+          <div id="lib-cats" class="cat-strip" role="tablist" aria-label="Filter by category"></div>
+          <div id="lib-grid" class="lib-grid" role="listbox" aria-label="734 animated ASCII pieces"></div>
+        </div>
+
+        <!-- PANEL 3: Drop / Paste Any Photo Luminous Animator -->
+        <div id="panel-photo" class="scene-picker-section hidden">
+          <div class="scene-picker-head">
+            <span class="gen-colors-label">Photo Luminous Engine</span>
+            <span id="photo-status" class="scene-active-sub">Drop, upload, or Ctrl+V any picture</span>
+          </div>
+          <div id="photo-dropzone" class="photo-dropzone" tabindex="0" role="button" aria-label="Upload or paste an image from clipboard">
+            <input id="photo-file-input" type="file" accept="image/*" class="sr-only" />
+            <img id="photo-preview-img" class="photo-preview-thumb hidden" alt="Selected picture preview" />
+            <div id="photo-drop-prompt" class="photo-drop-prompt">
+              <span class="photo-drop-title">Drop downloaded image, click to browse, or press Ctrl+V</span>
+              <span class="photo-drop-hint">Pinterest aesthetics, aurora skies, bouquets, portraits…</span>
+            </div>
+          </div>
+          <div class="photo-starters">
+            <span class="gen-colors-label">Starters:</span>
+            <button class="starter-pill" type="button" data-sample="aurora">Aurora Borealis</button>
+            <button class="starter-pill" type="button" data-sample="nebula">Cosmic Lotus</button>
+            <button class="starter-pill" type="button" data-sample="moon">Neon Moon</button>
+          </div>
+          <div class="gen-row-split">
+            <div class="photo-ctrl-group">
+              <span class="gen-colors-label">Motion</span>
+              <div id="photo-motion-pills" class="pill-row">
+                <button class="mini-pill-btn is-active" type="button" data-motion="bloom">Bloom</button>
+                <button class="mini-pill-btn" type="button" data-motion="aurora">Aurora</button>
+                <button class="mini-pill-btn" type="button" data-motion="ripple">Ripple</button>
+                <button class="mini-pill-btn" type="button" data-motion="parallax">2.5D</button>
+              </div>
+            </div>
+            <div class="photo-ctrl-group">
+              <span class="gen-colors-label">Surface</span>
+              <div id="photo-surface-pills" class="pill-row">
+                <button class="mini-pill-btn is-active" type="button" data-surface="glyphs">Glyphs</button>
+                <button class="mini-pill-btn" type="button" data-surface="stardust">Stardust</button>
+                <button class="mini-pill-btn" type="button" data-surface="neon">Neon Silk</button>
+              </div>
+            </div>
+          </div>
+          <input
+            id="photo-word-input"
+            class="gen-input gen-input-song"
+            type="text"
+            maxlength="16"
+            autocomplete="off"
+            placeholder="Optional glowing interior word (e.g. aurora, love, Sarah)"
+          />
+        </div>
+
+        <label class="sr-only" for="name-input">Recipient name</label>
+        <input
+          id="name-input"
+          class="gen-input"
+          type="text"
+          dir="auto"
+          maxlength="36"
+          autocomplete="off"
+          placeholder="e.g. Sarah or سارة"
+        />
+
+        <div class="gen-row-split">
+          <div class="gen-field">
+            <label class="sr-only" for="song-input">Optional song link (YouTube or Spotify)</label>
+            <input
+              id="song-input"
+              class="gen-input gen-input-song"
+              type="url"
+              dir="ltr"
+              maxlength="240"
+              autocomplete="off"
+              placeholder="Optional: YouTube or Spotify link"
+            />
+          </div>
+          <div class="gen-field">
+            <label class="sr-only" for="msg-input">Optional custom landing question</label>
+            <input
+              id="msg-input"
+              class="gen-input gen-input-song"
+              type="text"
+              dir="auto"
+              maxlength="120"
+              autocomplete="off"
+              placeholder="Optional: Custom question (use {name})"
+            />
+          </div>
+        </div>
+
+        <div class="gen-colors" role="radiogroup" aria-label="Color palette">
+          <span class="gen-colors-label">Colors</span>
+          <div class="gen-swatches" id="color-picker">
+            <button class="swatch swatch-auto is-active" type="button" data-theme="auto" aria-label="Scene Natural Colors" title="Scene Natural Colors"></button>
+            <button class="swatch" type="button" data-theme="rose" aria-label="Rose Pink" title="Rose Pink" style="--swatch:#ff69aa"></button>
+            <button class="swatch" type="button" data-theme="ruby" aria-label="Ruby Red" title="Ruby Red" style="--swatch:#ff4d6d"></button>
+            <button class="swatch" type="button" data-theme="gold" aria-label="Peach Gold" title="Peach Gold" style="--swatch:#ffaa5c"></button>
+            <button class="swatch" type="button" data-theme="lavender" aria-label="Moonlight Lavender" title="Moonlight Lavender" style="--swatch:#b57aff"></button>
+            <button class="swatch" type="button" data-theme="ice" aria-label="Crystal Ice Blue" title="Crystal Ice Blue" style="--swatch:#5cc8ff"></button>
+          </div>
+        </div>
+
+        <div class="gen-url-box" id="gen-url-wrap">
+          <span class="gen-url-label">Your shareable link</span>
+          <input
+            id="generated-url"
+            class="gen-url-value"
+            type="text"
+            readonly
+            aria-label="Generated shareable link"
+            value=""
+          />
+        </div>
+
+        <p id="gen-hint" class="gen-hint" aria-live="polite"></p>
+
+        <div class="gate-actions">
+          <button id="btn-copy" class="btn btn-okay" type="button">
+            Copy link
+          </button>
+          <button id="btn-preview" class="btn btn-no" type="button">
+            Open link
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Themed Occasion / Question Gate -->
+  <main id="gate" class="gate hidden" role="dialog" aria-labelledby="gate-question">
+    <div class="gate-card">
+      <div id="gate-emblem" class="gate-emblem" aria-hidden="true"></div>
+      <p id="gate-eyebrow" class="gate-eyebrow">A very important &amp; scientific question</p>
+      <h1 id="gate-question" class="gate-title">
+        Wait&hellip; do you promise to smile if I show you something pretty?
+      </h1>
+      <p id="gate-sub" class="gate-sub">
+        (By the way, you're not allowed to say no)
+      </p>
+      <div class="gate-actions">
+        <button id="btn-okay" class="btn btn-okay" type="button">
+          Okay, show me
+        </button>
+        <button id="btn-no" class="btn btn-no" type="button">
+          No
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Luminous 3D WebGL2 Stage + dynamic name background canvas -->
+  <section id="stage" class="stage hidden" aria-label="Glowing 3D luminous stage">
+    <canvas id="scene-canvas"></canvas>
+    <div class="stage-top-left" dir="ltr">
+      <a id="btn-back-gen" class="stage-pill" href="?" title="Create your own link">&larr; Studio</a>
+      <button id="stage-ctrl-btn" class="stage-pill hidden" type="button"></button>
+      <button id="stage-style-btn" class="stage-pill hidden" type="button"></button>
+    </div>
+    <div id="hud" class="hud" dir="ltr">
+      <div class="hud-line hud-name" id="hud-name">for you</div>
+      <div class="hud-line hud-dim" id="hud-stats">bloom  96%   glow 100%</div>
+      <div class="hud-line hud-dim" id="hud-letters">letters 0</div>
+    </div>
+    <div id="music-dock" class="music-dock hidden" dir="ltr">
+      <button id="music-toggle" class="music-pill hidden" type="button" aria-label="Toggle music">
+        <span class="music-dot" aria-hidden="true"></span>
+        <span id="music-label">Playing</span>
+      </button>
+      <div id="spotify-wrap" class="spotify-wrap hidden">
+        <div class="spotify-bar">
+          <button id="spotify-toggle" class="spotify-toggle" type="button" aria-expanded="true" aria-label="Collapse or expand Spotify player">
+            <span class="music-dot" aria-hidden="true"></span>
+            <span id="spotify-toggle-label">Spotify</span>
+            <span class="spotify-arrow" aria-hidden="true">▾</span>
+          </button>
+          <a id="spotify-open" class="spotify-open" href="#" target="_blank" rel="noopener noreferrer" title="Open full song in Spotify">Full ↗</a>
+        </div>
+        <div id="spotify-host" class="spotify-host"></div>
+      </div>
+      <div id="yt-host" class="yt-host" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <footer class="credit-badge" dir="ltr" aria-label="Creator credit">
+    <span class="credit-text">
+      Made by
+      <a class="credit-author" href="https://soulaimane-ben-louaret-portolio.vercel.app/" target="_blank" rel="noopener noreferrer">Soulaimane Ben Louaret</a>
+    </span>
+    <span class="credit-sep" aria-hidden="true"></span>
+    <nav class="credit-links" aria-label="Creator links">
+      <a class="credit-icon-link" href="https://soulaimane-ben-louaret-portolio.vercel.app/" target="_blank" rel="noopener noreferrer" title="Portfolio" aria-label="Portfolio">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M2.5 12h19" />
+          <path d="M12 2.5a13.5 13.5 0 0 1 0 19 13.5 13.5 0 0 1 0-19Z" />
+        </svg>
+      </a>
+      <a class="credit-icon-link" href="https://github.com/SPIN0ZAi" target="_blank" rel="noopener noreferrer" title="GitHub (SPIN0ZAi)" aria-label="GitHub">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
+        </svg>
+      </a>
+    </nav>
+  </footer>
+
+  <script src="peonies-data.js"></script>
+  <script src="hearts-data.js"></script>
+  <script src="lilies-data.js"></script>
+  <script src="scenes-data.js"></script>
+  <script src="lilies-shaders.js"></script>
+  <script src="lilies-gl.js"></script>
+  <script src="lilies.js"></script>
+  <script src="love-rose.js"></script>
+  <script src="ascii-catalog.js"></script>
+  <script src="ascii-library-gl.js"></script>
+  <script src="photo-engine-gl.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

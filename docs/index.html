@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Glowing Lilies &amp; Bouquets — WebGL2 Luminous Gift Studio</title>
+  <meta name="description" content="Explore 13 luminous 3D WebGL2 flower themes, the 143-language bloom & zoom rose (3 styles), 734 animated ASCII worlds, and the client-side Photo Luminous Engine." />
+  <meta property="og:title" content="Glowing Lilies & Bouquets — WebGL2 Studio" />
+  <meta property="og:description" content="13 luminous 3D themes, 143-language bloom & zoom rose, 734 ASCII worlds, and photo animator in a single shareable link." />
+  <meta property="og:image" content="assets/lilies.webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="ambient-layer" aria-hidden="true"></div>
+
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-dot"></span>
+        <span>Glowing Lilies</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#rose">143-Lang Rose</a>
+        <a href="#themes">13 Themes</a>
+        <a href="#studio-modes">ASCII &amp; Photo</a>
+        <a href="#builder">Link Builder</a>
+        <a href="#roadmap">Roadmap</a>
+      </nav>
+      <div class="nav-cta">
+        <a class="btn btn-ghost btn-sm" href="https://github.com/SPIN0ZAi/glowing-lilies" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://glowing-lilies.vercel.app/" target="_blank" rel="noopener noreferrer">Launch App ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">Open-Source WebGL2 Creative Studio</p>
+          <h1>Luminous flowers, <span>143 languages</span>, and glowing memories — in one link.</h1>
+          <p class="hero-lead">
+            A zero-dependency GLSL ES 3.00 experience featuring 13 procedural 3D flower &amp; occasion themes, a 3-style bloom &amp; zoom rose woven with Arabic and Latin love phrases, 734 animated ASCII worlds, and a live Photo Luminous Engine.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://glowing-lilies.vercel.app/" target="_blank" rel="noopener noreferrer">Create a Surprise Link</a>
+            <a class="btn btn-ghost" href="https://glowing-lilies.vercel.app/?name=Sarah&v=love-rose&rstyle=velvet" target="_blank" rel="noopener noreferrer">Try 143-Lang Rose ↗</a>
+          </div>
+          <dl class="hero-stats">
+            <div><dt>13</dt><dd>3D WebGL2 Themes</dd></div>
+            <div><dt>143</dt><dd>Love Languages</dd></div>
+            <div><dt>734</dt><dd>ASCII Worlds</dd></div>
+            <div><dt>0</dt><dd>Runtime Deps</dd></div>
+          </dl>
+        </div>
+        <div class="hero-visual">
+          <div class="frame-glow">
+            <img src="assets/lilies.webp" alt="Glowing Lilies 3D WebGL2 bouquet with floating ribbon hearts and peonies" />
+          </div>
+          <div class="hero-caption">
+            <span>Live render · Stargazer lilies, luminous peonies &amp; ribbon hearts</span>
+            <a href="https://glowing-lilies.vercel.app/?name=Mariam" target="_blank" rel="noopener noreferrer">Open ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 143-Lang Rose Style Explorer -->
+    <section id="rose" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Signature WebGL2 Engine</p>
+            <h2>143-Language Bloom &amp; Zoom Rose</h2>
+          </div>
+          <p class="section-sub">
+            Heavily weighted with Arabic (<code>أحبك</code>, <code>بحبك</code>, <code>أهواك</code>, <code>أعشقك</code>) and familiar Latin phrases across curved, golden-angle petals. Switch between 3 live shader styles right on stage.
+          </p>
+        </div>
+
+        <div class="rose-explorer">
+          <div class="rose-tabs" role="tablist" aria-label="Rose shader style">
+            <button class="tab-btn is-active" data-rose-view="velvet" role="tab" aria-selected="true">Velvet SSS</button>
+            <button class="tab-btn" data-rose-view="smoke" role="tab" aria-selected="false">Silk Smoke</button>
+            <button class="tab-btn" data-rose-view="stardust" role="tab" aria-selected="false">Stardust</button>
+            <button class="tab-btn" data-rose-view="overhead" role="tab" aria-selected="false">Overhead Spiral</button>
+            <button class="tab-btn" data-rose-view="macro" role="tab" aria-selected="false">Macro Calligraphy</button>
+          </div>
+          <div class="rose-stage-card">
+            <div class="rose-media">
+              <img id="rose-preview-img" src="assets/rose-velvet.webp" alt="143-Lang Rose Velvet SSS style" />
+            </div>
+            <div class="rose-details">
+              <span id="rose-badge" class="pill-badge">Option C · ?rstyle=velvet</span>
+              <h3 id="rose-title">Velvet SSS — Backlit Subsurface Scattering</h3>
+              <p id="rose-desc">
+                Two-sided foliage translucency, deep emerald-jade veined compound leaf sprays, warm backlit crimson petals, satin sheen, and drifting golden-mint firefly spores.
+              </p>
+              <div class="rose-meta-actions">
+                <a id="rose-launch-link" class="btn btn-primary btn-sm" href="https://glowing-lilies.vercel.app/?name=Mariam&v=love-rose&rstyle=velvet" target="_blank" rel="noopener noreferrer">Launch This Style ↗</a>
+                <a class="btn btn-ghost btn-sm" href="https://github.com/SPIN0ZAi/glowing-lilies/issues" target="_blank" rel="noopener noreferrer">Track Foliage Upgrade</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 13 Luminous Themes Gallery -->
+    <section id="themes" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Procedural 3D Catalog</p>
+            <h2>All 13 Luminous Themes</h2>
+          </div>
+          <div class="filter-row" role="tablist" aria-label="Filter themes">
+            <button class="filter-btn is-active" data-filter="all">All (13)</button>
+            <button class="filter-btn" data-filter="floral">Bouquets &amp; Blooms</button>
+            <button class="filter-btn" data-filter="occasion">Occasions &amp; Gifts</button>
+          </div>
+        </div>
+        <div id="theme-gallery" class="gallery-grid"></div>
+      </div>
+    </section>
+
+    <!-- ASCII Worlds & Photo Engine -->
+    <section id="studio-modes" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Beyond Bouquets</p>
+            <h2>ASCII Worlds, Photo Animator &amp; Link Studio</h2>
+          </div>
+          <p class="section-sub">
+            Switch tabs in the Studio to browse 734 animated worlds on demand or transform any downloaded or clipboard-pasted photo into living WebGL2 stardust.
+          </p>
+        </div>
+
+        <div class="feature-trio">
+          <article class="feature-card">
+            <img src="assets/ascii-aurora.webp" alt="734 ASCII Worlds Aurora Curtains" />
+            <div class="feature-body">
+              <span class="pill-badge">734 Pieces</span>
+              <h3>ASCII Magic Worlds</h3>
+              <p>On-demand CDN loader for <code>ascii-magic-art</code> with instant <strong>Neon Glow</strong> and <strong>Native Halftone</strong> shader modes plus live search and category filters.</p>
+              <a href="https://glowing-lilies.vercel.app/?name=Sarah&lib=aurora-curtains" target="_blank" rel="noopener noreferrer">Open Aurora Curtains ↗</a>
+            </div>
+          </article>
+          <article class="feature-card">
+            <img src="assets/photo-aurora.webp" alt="Photo Luminous Engine" />
+            <div class="feature-body">
+              <span class="pill-badge">Client-Side</span>
+              <h3>Photo Luminous Engine</h3>
+              <p>Drop, browse, or press <code>Ctrl+V</code> to animate Pinterest images, auroras, or portraits with <strong>Glyphs</strong>, <strong>Stardust</strong>, or <strong>Neon Silk</strong> surfaces and 4 motion shaders.</p>
+              <a href="https://glowing-lilies.vercel.app/?name=Sarah&sample=aurora&mot=aurora&surf=glyphs" target="_blank" rel="noopener noreferrer">Try Starter Aurora ↗</a>
+            </div>
+          </article>
+          <article class="feature-card">
+            <img src="assets/studio.webp" alt="Shareable Surprise Link Studio" />
+            <div class="feature-body">
+              <span class="pill-badge">Zero Backend</span>
+              <h3>3-Mode Link Studio</h3>
+              <p>Pick a theme, add a recipient name in English or Arabic RTL, attach a YouTube or Spotify song, customize the playful question gate, and share instantly.</p>
+              <a href="https://glowing-lilies.vercel.app/" target="_blank" rel="noopener noreferrer">Launch Link Studio ↗</a>
+            </div>
+          </article>
+        </div>
+
+        <div class="mobile-strip">
+          <div class="mobile-copy">
+            <p class="eyebrow">Mobile-First Polish</p>
+            <h3>Built for Phones &amp; Desktop Alike</h3>
+            <p>
+              Adaptive portrait framing keeps the full bouquet stem, compound leaves, and glowing Arabic or Latin name perfectly balanced on iOS Safari, Android Chrome, and widescreen monitors.
+            </p>
+            <ul class="check-list">
+              <li>Automatic Arabic RTL detection with <code>Amiri</code> calligraphic glow</li>
+              <li>Collapsible Spotify mini-player &amp; YouTube background autoplay</li>
+              <li>6 curated color palettes with live hue-rotation shaders</li>
+              <li>2D Canvas fallback when WebGL2 is unavailable</li>
+            </ul>
+          </div>
+          <div class="mobile-shots">
+            <img src="assets/mobile-marriage.webp" alt="Mobile portrait Marriage & Vows scene" />
+            <img src="assets/mobile-rose.webp" alt="Mobile portrait 143-Lang Rose Velvet SSS scene" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Quick Link Builder -->
+    <section id="builder" class="section section-alt">
+      <div class="container">
+        <div class="builder-card">
+          <div class="builder-head">
+            <p class="eyebrow">Try It Right Here</p>
+            <h2>Interactive Surprise Link Builder</h2>
+            <p class="section-sub">Generate a real live URL targeting <code>glowing-lilies.vercel.app</code> with your custom settings.</p>
+          </div>
+          <div class="builder-grid">
+            <label class="field">
+              <span>Recipient Name (EN or Arabic)</span>
+              <input id="b-name" type="text" dir="auto" value="Sarah" maxlength="36" placeholder="e.g. Sarah or مريم" />
+            </label>
+            <label class="field">
+              <span>Theme</span>
+              <select id="b-scene">
+                <option value="lilies">Glowing Lilies</option>
+                <option value="love-rose" selected>143-Lang Rose</option>
+                <option value="grand-bouquet">Royal Bouquet</option>
+                <option value="roses">Velvet Roses</option>
+                <option value="tulips">Spring Tulips</option>
+                <option value="sunflowers">Golden Sunflowers</option>
+                <option value="sakura">Sakura Branch</option>
+                <option value="lotus">Sacred Lotus</option>
+                <option value="orchids">Moonlight Orchids</option>
+                <option value="daisies">Daisy Meadow</option>
+                <option value="teddy">Teddy Bear Hug</option>
+                <option value="birthday">Happy Birthday</option>
+                <option value="marriage">Marriage &amp; Vows</option>
+              </select>
+            </label>
+            <label class="field" id="b-rstyle-wrap">
+              <span>Rose Shader Style</span>
+              <select id="b-rstyle">
+                <option value="velvet" selected>Velvet SSS</option>
+                <option value="smoke">Silk Smoke</option>
+                <option value="stardust">Stardust</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Color Palette</span>
+              <select id="b-color">
+                <option value="auto">Scene Natural</option>
+                <option value="rose">Rose Pink</option>
+                <option value="ruby">Ruby Red</option>
+                <option value="gold">Peach Gold</option>
+                <option value="lavender">Moonlight Lavender</option>
+                <option value="ice">Crystal Ice Blue</option>
+              </select>
+            </label>
+          </div>
+          <div class="builder-output">
+            <code id="b-url">https://glowing-lilies.vercel.app/?name=Sarah&amp;v=love-rose&amp;rstyle=velvet</code>
+            <div class="builder-actions">
+              <button id="b-copy" class="btn btn-ghost btn-sm" type="button">Copy Link</button>
+              <a id="b-open" class="btn btn-primary btn-sm" href="https://glowing-lilies.vercel.app/?name=Sarah&v=love-rose&rstyle=velvet" target="_blank" rel="noopener noreferrer">Open Live ↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Roadmap & Team -->
+    <section id="roadmap" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Open Development</p>
+            <h2>Roadmap &amp; Collaborators</h2>
+          </div>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/SPIN0ZAi/glowing-lilies/issues" target="_blank" rel="noopener noreferrer">View All Issues on GitHub ↗</a>
+        </div>
+        <div class="roadmap-grid">
+          <div class="roadmap-card">
+            <span class="pill-badge badge-hot">Top Priority</span>
+            <h3>143-Lang Rose Foliage Overhaul</h3>
+            <p>Upgrade compound leaves, stems, and sepals beyond low-poly card feel using curved high-res organic geometry, sculpted vein shading, and deeper petal micro-motion.</p>
+          </div>
+          <div class="roadmap-card">
+            <span class="pill-badge">Graphics &amp; Perf</span>
+            <h3>Adaptive GPU Quality Scaling</h3>
+            <p>Automatically tune bloom resolution, particle count, and DPR across mobile Safari, low-end GPUs, and 4K displays to hold a rock-solid 60 FPS.</p>
+          </div>
+          <div class="roadmap-card">
+            <span class="pill-badge">Creative Tools</span>
+            <h3>Photo Engine Controls &amp; Export</h3>
+            <p>Add brightness/edge-contrast sliders, live preview thumbnails, and one-click WebM/PNG snapshot export directly from the stage.</p>
+          </div>
+          <div class="roadmap-card">
+            <span class="pill-badge">Experience</span>
+            <h3>Dynamic OG Cards &amp; Accessibility</h3>
+            <p>Add `prefers-reduced-motion`, keyboard navigation across the Studio, richer audio controls, and custom preview cards for shared links.</p>
+          </div>
+        </div>
+
+        <div class="team-row">
+          <a class="team-card" href="https://github.com/SPIN0ZAi" target="_blank" rel="noopener noreferrer">
+            <img src="https://github.com/SPIN0ZAi.png?size=96" alt="Soulaimane Ben Louaret" />
+            <div>
+              <strong>Soulaimane Ben Louaret</strong>
+              <span>@SPIN0ZAi · Creator &amp; Lead Developer</span>
+            </div>
+          </a>
+          <a class="team-card" href="https://github.com/hatimbenayad" target="_blank" rel="noopener noreferrer">
+            <img src="https://github.com/hatimbenayad.png?size=96" alt="Hatim Ben Ayad" />
+            <div>
+              <strong>Hatim Ben Ayad</strong>
+              <span>@hatimbenayad · Collaborator</span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>MIT Licensed · Built with WebGL2, GLSL ES 3.00 &amp; light.</p>
+      <div class="footer-links">
+        <a href="https://glowing-lilies.vercel.app/" target="_blank" rel="noopener noreferrer">Live App</a>
+        <a href="https://github.com/SPIN0ZAi/glowing-lilies" target="_blank" rel="noopener noreferrer">Source Code</a>
+        <a href="https://soulaimane-ben-louaret-portolio.vercel.app/" target="_blank" rel="noopener noreferrer">Portfolio</a>
+        <a href="https://github.com/SPIN0ZAi/glowing-lilies/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
