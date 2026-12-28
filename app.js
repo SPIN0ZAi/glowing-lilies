@@ -461,6 +461,54 @@
       syncUrl();
     }
 
+    const PHOTO_CACHE_PREFIX = "gl_photo_";
+    const PHOTO_CACHE_ORDER_KEY = "gl_photos_order";
+    const PHOTO_CACHE_MAX = 3;
+
+    function cacheUploadedPhoto(pk, dataUrl) {
+      try {
+        // Track newest-first; keys are random, so storage order can't reveal recency.
+        const order = [pk];
+        let prevOrder = [];
+        try {
+          const parsed = JSON.parse(localStorage.getItem(PHOTO_CACHE_ORDER_KEY) || "[]");
+          if (Array.isArray(parsed)) prevOrder = parsed;
+        } catch (_) { }
+        const addOld = (oldPk) => {
+          if (order.length >= PHOTO_CACHE_MAX || typeof oldPk !== "string" || order.includes(oldPk)) return;
+          if (localStorage.getItem(PHOTO_CACHE_PREFIX + oldPk) !== null) order.push(oldPk);
+        };
+        for (const oldPk of prevOrder) addOld(oldPk);
+        // Adopt untracked gl_photo_* entries left by older builds into remaining slots.
+        if (order.length < PHOTO_CACHE_MAX) {
+          for (let i = 0; i < localStorage.length && order.length < PHOTO_CACHE_MAX; i++) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith(PHOTO_CACHE_PREFIX)) addOld(key.slice(PHOTO_CACHE_PREFIX.length));
+          }
+        }
+        // Remove photos beyond the newest 3 BEFORE writing the new one, so full storage
+        // is reclaimed first; if the new photo is larger than the freed slot, evict the
+        // oldest kept photo too and retry.
+        for (;;) {
+          const keep = new Set(order);
+          for (let i = localStorage.length - 1; i >= 0; i--) {
+            const key = localStorage.key(i);
+            if (key && key.startsWith(PHOTO_CACHE_PREFIX) && !keep.has(key.slice(PHOTO_CACHE_PREFIX.length))) {
+              localStorage.removeItem(key);
+            }
+          }
+          try {
+            localStorage.setItem(PHOTO_CACHE_PREFIX + pk, dataUrl);
+            break;
+          } catch (err) {
+            if (order.length <= 1) throw err;
+            order.pop();
+          }
+        }
+        localStorage.setItem(PHOTO_CACHE_ORDER_KEY, JSON.stringify(order));
+      } catch (_) { }
+    }
+
     function handlePhotoSource(imgOrFile) {
       if (!window.PhotoEngineGL) return;
       const processImg = (imgEl) => {
@@ -476,10 +524,8 @@
         const compact = window.PhotoEngineGL.encodeCompactShareDataUrl(cv);
         const hdUrl = cv.toDataURL("image/webp", 0.85);
         const pk = Math.random().toString(36).slice(2, 10);
-        try {
-          // Keep up to 3 recent uploaded images locally so Open Link renders full HD on this browser
-          localStorage.setItem(`gl_photo_${pk}`, hdUrl);
-        } catch (_) { }
+        // Keep up to 3 recent uploaded images locally so Open Link renders full HD on this browser
+        cacheUploadedPhoto(pk, hdUrl);
 
         selectedSample = "";
         selectedPhotoHashData = compact;
