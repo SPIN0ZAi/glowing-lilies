@@ -1,6 +1,11 @@
 (() => {
   "use strict";
 
+  const reduceQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const reducedMotion = () => Boolean(reduceQuery && reduceQuery.matches);
+  const motionScale = () => (reducedMotion() ? 0.15 : 1.0);
+  const motionTime = (t) => t * motionScale();
+
   function createShader(gl, type, src) {
     const sh = gl.createShader(type);
     gl.shaderSource(sh, src);
@@ -590,6 +595,7 @@
       smokeAura: gl.getUniformLocation(smokeProg, "uAuraTex"),
       smokeWorldHalf: gl.getUniformLocation(smokeProg, "uWorldHalf"),
       smokeTime: gl.getUniformLocation(smokeProg, "uTime"),
+      smokeMotionScale: gl.getUniformLocation(smokeProg, "uMotionScale"),
       smokeColA: gl.getUniformLocation(smokeProg, "uSmokeColA"),
       smokeColB: gl.getUniformLocation(smokeProg, "uSmokeColB"),
       smokeCrest: gl.getUniformLocation(smokeProg, "uSmokeCrest"),
@@ -603,6 +609,7 @@
       staticScalePaint: gl.getUniformLocation(staticProg, "uScalePaint"),
       staticCellArea: gl.getUniformLocation(staticProg, "uCellArea"),
       staticTime: gl.getUniformLocation(staticProg, "uTime"),
+      staticMotionScale: gl.getUniformLocation(staticProg, "uMotionScale"),
       staticSwayAmp: gl.getUniformLocation(staticProg, "uSwayAmp"),
       staticWorldHalf: gl.getUniformLocation(staticProg, "uWorldHalf"),
       staticGroupIdx: gl.getUniformLocation(staticProg, "uGroupIdx"),
@@ -657,6 +664,7 @@
       finalNumChars: gl.getUniformLocation(finalProg, "uNumChars"),
       finalBlankIdx: gl.getUniformLocation(finalProg, "uBlankIdx"),
       finalTime: gl.getUniformLocation(finalProg, "uTime"),
+      finalMotionScale: gl.getUniformLocation(finalProg, "uMotionScale"),
       finalHueShift: gl.getUniformLocation(finalProg, "uHueShift"),
     };
 
@@ -693,6 +701,7 @@
 
       greenGrow: gl.getUniformLocation(peonyGreenProg, "uGrowProg"),
       greenTime: gl.getUniformLocation(peonyGreenProg, "uTime"),
+      greenMotionScale: gl.getUniformLocation(peonyGreenProg, "uMotionScale"),
       greenCellArea: gl.getUniformLocation(peonyGreenProg, "uCellArea"),
       greenHalf: gl.getUniformLocation(peonyGreenProg, "uWorldHalf"),
 
@@ -700,6 +709,7 @@
       thBloom: gl.getUniformLocation(peonyThreadProg, "uBloomProg"),
       thFront: gl.getUniformLocation(peonyThreadProg, "uFrontFilter"),
       thTime: gl.getUniformLocation(peonyThreadProg, "uTime"),
+      thMotionScale: gl.getUniformLocation(peonyThreadProg, "uMotionScale"),
       thHalf: gl.getUniformLocation(peonyThreadProg, "uWorldHalf"),
       thScale: gl.getUniformLocation(peonyThreadProg, "uThreadScale"),
       thShift0: gl.getUniformLocation(peonyThreadProg, "uCenterShift[0]"),
@@ -715,6 +725,7 @@
       compBehind: gl.getUniformLocation(peonyComposeProg, "uBehindTex"),
       compFront: gl.getUniformLocation(peonyComposeProg, "uFrontTex"),
       compTime: gl.getUniformLocation(peonyComposeProg, "uTime"),
+      compMotionScale: gl.getUniformLocation(peonyComposeProg, "uMotionScale"),
       compCornerHue: gl.getUniformLocation(peonyComposeProg, "uCornerHue"),
     } : null;
 
@@ -727,6 +738,7 @@
       bgFade: gl.getUniformLocation(heartBgProg, "uFadeIn"),
       bgPhase: gl.getUniformLocation(heartBgProg, "uPhase"),
       bgTime: gl.getUniformLocation(heartBgProg, "uTime"),
+      bgMotionScale: gl.getUniformLocation(heartBgProg, "uMotionScale"),
 
       spCenter: gl.getUniformLocation(heartSplatProg, "uHeartCenter"),
       spScale: gl.getUniformLocation(heartSplatProg, "uHeartScale"),
@@ -735,6 +747,7 @@
       spFlow: gl.getUniformLocation(heartSplatProg, "uFlowShift"),
       spFade: gl.getUniformLocation(heartSplatProg, "uFadeIn"),
       spTime: gl.getUniformLocation(heartSplatProg, "uTime"),
+      spMotionScale: gl.getUniformLocation(heartSplatProg, "uMotionScale"),
       spWScale: gl.getUniformLocation(heartSplatProg, "uWeightScale"),
       spHalf: gl.getUniformLocation(heartSplatProg, "uWorldHalf"),
 
@@ -746,6 +759,8 @@
     } : null;
 
     function stepFrame(t) {
+      const mScale = motionScale();
+      const mt = motionTime(t);
       const blooms = new Array(flowers.length);
       let bloomSum = 0;
 
@@ -771,9 +786,9 @@
       gl.bindTexture(gl.TEXTURE_2D, curvesTex);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, stride, totalCurveRows, gl.RGBA, gl.FLOAT, curvesData);
 
-      const yawDeg = D.SWAY + swayAmpDeg * Math.sin(t * 0.42);
-      const pitchDeg = 4.5 * Math.sin(t * 0.31 + 0.6);
-      const rollDeg = D.ROLL + 2.8 * Math.cos(t * 0.37);
+      const yawDeg = D.SWAY + swayAmpDeg * mScale * Math.sin(mt * 0.42);
+      const pitchDeg = 4.5 * mScale * Math.sin(mt * 0.31 + 0.6);
+      const rollDeg = D.ROLL + 2.8 * mScale * Math.cos(mt * 0.37);
       const rY = D.rotation([0, 1, 0], (yawDeg * Math.PI) / 180);
       const rX = D.rotation([1, 0, 0], (pitchDeg * Math.PI) / 180);
       const rZ = D.rotation([0, 0, 1], (rollDeg * Math.PI) / 180);
@@ -793,6 +808,7 @@
       gl.uniform1i(uLoc.smokeAura, 0);
       gl.uniform2f(uLoc.smokeWorldHalf, worldHalf[0], worldHalf[1]);
       gl.uniform1f(uLoc.smokeTime, t);
+      gl.uniform1f(uLoc.smokeMotionScale, mScale);
       gl.uniform3f(uLoc.smokeColA, smokeColA[0], smokeColA[1], smokeColA[2]);
       gl.uniform3f(uLoc.smokeColB, smokeColB[0], smokeColB[1], smokeColB[2]);
       gl.uniform3f(uLoc.smokeCrest, smokeCrest[0], smokeCrest[1], smokeCrest[2]);
@@ -809,6 +825,7 @@
       gl.useProgram(staticProg);
       gl.uniform1f(uLoc.staticCellArea, cellAreaWorld);
       gl.uniform1f(uLoc.staticTime, t);
+      gl.uniform1f(uLoc.staticMotionScale, mScale);
       gl.uniform2f(uLoc.staticWorldHalf, worldHalf[0], worldHalf[1]);
 
       for (let si = 0; si < staticPartVAOs.length; si++) {
@@ -819,7 +836,7 @@
           const budMat = D.mulMat3(part.nodMatT, turnT);
           const budOrigD = D.rowVecMulMat([part.base[0] - pivX, part.base[1] - pivY, part.base[2] - pivZ], turnT);
           const budOrig = [budOrigD[0] + pivX, budOrigD[1] + pivY, budOrigD[2] + pivZ];
-          const budPulse = 0.96 + 0.05 * Math.sin(t * 1.3);
+          const budPulse = 0.96 + 0.05 * Math.sin(mt * 1.3);
           gl.uniformMatrix3fv(uLoc.staticMat, false, budMat);
           gl.uniform3fv(uLoc.staticOrigin, budOrig);
           gl.uniform3f(uLoc.staticScaleXYZ, budPulse, budPulse, budPulse);
@@ -827,8 +844,8 @@
           gl.uniform1f(uLoc.staticSwayAmp, 0.0);
           gl.uniform1f(uLoc.staticGroupIdx, part.groupIdx);
         } else if (part.isFlame) {
-          const flicker = 0.86 + 0.26 * Math.sin(t * 13.5) * Math.cos(t * 7.7);
-          const dance = 0.015 + 0.010 * Math.sin(t * 9.2);
+          const flicker = 0.86 + 0.26 * Math.sin(mt * 13.5) * Math.cos(mt * 7.7);
+          const dance = 0.015 + 0.010 * Math.sin(mt * 9.2);
           gl.uniformMatrix3fv(uLoc.staticMat, false, turnT);
           gl.uniform3fv(uLoc.staticOrigin, pivotOrigin);
           gl.uniform3f(uLoc.staticScaleXYZ, 1.0, 1.0, 1.0);
@@ -881,7 +898,7 @@
         gl.uniform1f(uLoc.petalSize, l.size);
         gl.uniform1f(uLoc.petalWidthScale, widthScale);
         gl.uniform1f(uLoc.petalCellArea, cellAreaWorld);
-        gl.uniform1f(uLoc.petalCausticAngle, D.CAUSTIC_ANGLE - t * 0.55);
+        gl.uniform1f(uLoc.petalCausticAngle, D.CAUSTIC_ANGLE - mt * 0.55);
         gl.uniform2f(uLoc.petalWorldHalf, worldHalf[0], worldHalf[1]);
         gl.uniform1f(uLoc.petalGroupIdx, 1.0);
         gl.drawArrays(gl.POINTS, 0, l.count);
@@ -992,8 +1009,8 @@
           centerShifts[pi * 2 + 1] = curY - pe.center[1];
           scaleMods[pi] = sMod;
           peonyActivePos.push({
-            x: curX + 0.012 * Math.sin(t * 1.1 + pe.id),
-            y: curY + 0.005 * Math.cos(t * 0.85 + pe.id),
+            x: curX + 0.012 * Math.sin(mt * 1.1 + pe.id),
+            y: curY + 0.005 * Math.cos(mt * 0.85 + pe.id),
             size: pe.sizeWorld * sMod,
             gProg,
             bOpen,
@@ -1034,9 +1051,9 @@
           gl.uniform2f(pLoc.petalCenter, act.x, act.y);
           gl.uniform1f(pLoc.petalSize, act.size);
           gl.uniform1f(pLoc.petalMirrorX, pe.mirrorX ? -1.0 : 1.0);
-          gl.uniform1f(pLoc.petalLean, pe.lean + 0.035 * Math.sin(t * 0.75 + pe.swirl));
+          gl.uniform1f(pLoc.petalLean, pe.lean + 0.035 * Math.sin(mt * 0.75 + pe.swirl));
           gl.uniform1f(pLoc.petalGlow, pe.glow * (0.65 + 0.35 * act.bOpen));
-          gl.uniform1f(pLoc.petalRimAngle, 1.1424 + t * 0.35);
+          gl.uniform1f(pLoc.petalRimAngle, 1.1424 + mt * 0.35);
           gl.uniform1f(pLoc.petalFill, colorFill);
           gl.drawElements(gl.TRIANGLES, peonyMeshVAOs[pi].indexCount, gl.UNSIGNED_INT, 0);
         }
@@ -1071,9 +1088,9 @@
           gl.uniform2f(pLoc.veilCenter, act.x, act.y);
           gl.uniform1f(pLoc.veilSize, act.size);
           gl.uniform1f(pLoc.veilMirrorX, pe.mirrorX ? -1.0 : 1.0);
-          gl.uniform1f(pLoc.veilLean, pe.lean + 0.035 * Math.sin(t * 0.75 + pe.swirl));
+          gl.uniform1f(pLoc.veilLean, pe.lean + 0.035 * Math.sin(mt * 0.75 + pe.swirl));
           gl.uniform1f(pLoc.veilGlow, pe.glow);
-          gl.uniform1f(pLoc.veilRimAngle, 1.1424 + t * 0.35);
+          gl.uniform1f(pLoc.veilRimAngle, 1.1424 + mt * 0.35);
           gl.uniform1f(pLoc.veilFill, colorFill);
           gl.drawElements(gl.TRIANGLES, peonyMeshVAOs[pi].indexCount, gl.UNSIGNED_INT, 0);
         }
@@ -1094,6 +1111,7 @@
         gl.bindVertexArray(peonyGreenVAO);
         gl.uniform3f(pLoc.greenGrow, peonyGrows[0], peonyGrows[1], peonyGrows[2]);
         gl.uniform1f(pLoc.greenTime, t);
+        gl.uniform1f(pLoc.greenMotionScale, mScale);
         gl.uniform1f(pLoc.greenCellArea, hiCellArea);
         gl.uniform2f(pLoc.greenHalf, worldHalf[0], worldHalf[1]);
         gl.drawArrays(gl.POINTS, 0, peonyScene.greenery.count);
@@ -1114,6 +1132,7 @@
         gl.uniform3f(pLoc.thBloom, peonyBlooms[0], peonyBlooms[1], peonyBlooms[2]);
         gl.uniform1f(pLoc.thFront, 0.0);
         gl.uniform1f(pLoc.thTime, t);
+        gl.uniform1f(pLoc.thMotionScale, mScale);
         gl.uniform2f(pLoc.thHalf, worldHalf[0], worldHalf[1]);
         gl.uniform1f(pLoc.thScale, threadScale);
         gl.uniform2fv(pLoc.thShift0, centerShifts);
@@ -1156,6 +1175,7 @@
           gl.uniform1i(pUniforms[k], k);
         }
         gl.uniform1f(pLoc.compTime, t);
+        gl.uniform1f(pLoc.compMotionScale, mScale);
         gl.uniform1f(pLoc.compCornerHue, cornerHue);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
@@ -1166,9 +1186,9 @@
           const inst = heartInstances[hi];
           const entry = ribbonEntries[ribbonSlotOrder[hi % 6] % ribbonEntries.length];
           const fade = D.smoothstep(0.45, 2.2, t - inst.delay * 0.45);
-          const hx = inst.x + inst.floatAmpX * Math.sin(t * inst.floatSpeed * 0.72 + inst.phase);
-          const hy = inst.y + inst.floatAmpY * Math.cos(t * inst.floatSpeed + inst.phase);
-          const rot = ((inst.tiltDeg * Math.PI) / 180) + 0.055 * Math.sin(t * 0.68 + inst.phase);
+          const hx = inst.x + inst.floatAmpX * Math.sin(mt * inst.floatSpeed * 0.72 + inst.phase);
+          const hy = inst.y + inst.floatAmpY * Math.cos(mt * inst.floatSpeed + inst.phase);
+          const rot = ((inst.tiltDeg * Math.PI) / 180) + 0.055 * Math.sin(mt * 0.68 + inst.phase);
           activeHearts.push({ ...inst, hx, hy, rot, fade, entry });
         }
 
@@ -1187,6 +1207,7 @@
         gl.uniform1i(hLoc.bgHalo, 0);
         gl.uniform2f(hLoc.bgHalf, worldHalf[0], worldHalf[1]);
         gl.uniform1f(hLoc.bgTime, t);
+        gl.uniform1f(hLoc.bgMotionScale, mScale);
         for (const h of activeHearts) {
           if (h.fade < 0.01) continue;
           gl.bindTexture(gl.TEXTURE_2D, h.entry.haloTex);
@@ -1209,6 +1230,7 @@
         gl.useProgram(heartSplatProg);
         gl.uniform2f(hLoc.spHalf, worldHalf[0], worldHalf[1]);
         gl.uniform1f(hLoc.spTime, t);
+        gl.uniform1f(hLoc.spMotionScale, mScale);
         for (const h of activeHearts) {
           if (h.fade < 0.01) continue;
           gl.bindVertexArray(h.entry.vao);
@@ -1216,8 +1238,8 @@
           gl.uniform2f(hLoc.spCenter, h.hx, h.hy);
           gl.uniform1f(hLoc.spScale, h.scale);
           gl.uniform1f(hLoc.spRot, h.rot);
-          gl.uniform1f(hLoc.spSway, 4.57 + 0.45 * Math.sin(t * 0.85 + h.phase));
-          gl.uniform1f(hLoc.spFlow, 1.14 + t * 1.05 + h.phase);
+          gl.uniform1f(hLoc.spSway, 4.57 + 0.45 * Math.sin(mt * 0.85 + h.phase));
+          gl.uniform1f(hLoc.spFlow, 1.14 + mt * 1.05 + h.phase);
           gl.uniform1f(hLoc.spFade, h.fade);
           gl.uniform1f(hLoc.spWScale, weightScale);
           gl.drawArrays(gl.POINTS, 0, h.entry.mesh.pointCount);
@@ -1286,14 +1308,14 @@
         const wp = D.rowVecMulMat([lx, ly, lz], mat);
         starXYData[sIdx * 2] = wp[0] + origin[0];
         starXYData[sIdx * 2 + 1] = wp[1] + origin[1];
-        starLightData[sIdx] = D.smoothstep(0.6, 1.0, 0.5 + 0.5 * Math.sin(t * sp.speed + sp.phase));
+        starLightData[sIdx] = D.smoothstep(0.6, 1.0, 0.5 + 0.5 * Math.sin(mt * sp.speed + sp.phase));
         sIdx++;
       }
       for (let i = 0; i < glitterItems.length; i++) {
         const glIt = glitterItems[i];
-        const cycle = (t * glIt.driftSpeed + glIt.phase) % 1.0;
+        const cycle = (mt * glIt.driftSpeed + glIt.phase) % 1.0;
         const dp = [
-          glIt.x - pivX + 0.03 * Math.sin(t * 0.7 + glIt.phase),
+          glIt.x - pivX + 0.03 * Math.sin(mt * 0.7 + glIt.phase),
           glIt.y - pivY + cycle * 0.25,
           glIt.z - pivZ,
         ];
@@ -1301,7 +1323,7 @@
         starXYData[sIdx * 2] = rp[0] + pivX;
         starXYData[sIdx * 2 + 1] = rp[1] + pivY;
         const fade = Math.sin(Math.PI * cycle);
-        starLightData[sIdx] = fade * D.smoothstep(0.55, 1.0, 0.5 + 0.5 * Math.sin(t * glIt.speed + glIt.phase));
+        starLightData[sIdx] = fade * D.smoothstep(0.55, 1.0, 0.5 + 0.5 * Math.sin(mt * glIt.speed + glIt.phase));
         sIdx++;
       }
       for (let i = 0; i < extraFloatingSparkles.length; i++) {
@@ -1310,7 +1332,7 @@
         const rp = D.rowVecMulMat(dp, turnT);
         starXYData[sIdx * 2] = rp[0] + pivX;
         starXYData[sIdx * 2 + 1] = rp[1] + pivY;
-        starLightData[sIdx] = D.smoothstep(0.45, 1.0, 0.5 + 0.5 * Math.sin(t * ex.speed + ex.phase));
+        starLightData[sIdx] = D.smoothstep(0.45, 1.0, 0.5 + 0.5 * Math.sin(mt * ex.speed + ex.phase));
         sIdx++;
       }
       if (peonyScene) {
@@ -1321,7 +1343,7 @@
           const sc = act.size / rest.sizeWorld;
           starXYData[sIdx * 2] = act.x + (ps.x - rest.center[0]) * sc;
           starXYData[sIdx * 2 + 1] = act.y + (ps.y - rest.center[1]) * sc;
-          starLightData[sIdx] = act.gProg * D.smoothstep(0.58, 1.0, 0.5 + 0.5 * Math.sin(t * ps.speed + ps.phase));
+          starLightData[sIdx] = act.gProg * D.smoothstep(0.58, 1.0, 0.5 + 0.5 * Math.sin(mt * ps.speed + ps.phase));
           sIdx++;
         }
       }
@@ -1334,7 +1356,7 @@
             const ry = (sr * sp.x + cr * sp.y) * h.scale + h.hy;
             starXYData[sIdx * 2] = rx;
             starXYData[sIdx * 2 + 1] = ry;
-            starLightData[sIdx] = h.fade * D.smoothstep(0.62, 1.0, 0.5 + 0.5 * Math.sin(t * sp.speed + sp.phase + h.phase));
+            starLightData[sIdx] = h.fade * D.smoothstep(0.62, 1.0, 0.5 + 0.5 * Math.sin(mt * sp.speed + sp.phase + h.phase));
             sIdx++;
           }
         }
@@ -1437,6 +1459,7 @@
       gl.uniform1f(uLoc.finalNumChars, charList.length);
       gl.uniform1i(uLoc.finalBlankIdx, blankIdx);
       gl.uniform1f(uLoc.finalTime, t);
+      gl.uniform1f(uLoc.finalMotionScale, mScale);
       gl.uniform1f(uLoc.finalHueShift, hueShift);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 

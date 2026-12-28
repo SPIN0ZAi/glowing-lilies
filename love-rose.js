@@ -1,6 +1,10 @@
 (() => {
   "use strict";
 
+  const reduceQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const reducedMotion = () => Boolean(reduceQuery && reduceQuery.matches);
+  const motionScale = () => (reducedMotion() ? 0.15 : 1.0);
+
   // High-priority Arabic & widely-known Latin "I love you" phrases (weighted ~75% in the calligraphy atlases!)
   const ARABIC_HERO_PHRASES = [
     ["أحبك", "Ohibbuka", 2],
@@ -2241,10 +2245,14 @@ void main() {
     };
 
     function stepFrame(t) {
-      const cycle = t < 32.0 ? t : 6.0 + ((t - 32.0) % 26.0);
+      const mScale = motionScale();
+      // Keep the reveal at normal pace, then calm ongoing motion.
+      const mt = t < 10.2 ? t : 10.2 + (t - 10.2) * mScale;
+      // Under reduced motion, hold a calm static camera instead of sweeping through the auto tour.
+      const cycle = reducedMotion() ? 5.0 : (t < 32.0 ? t : 6.0 + ((t - 32.0) % 26.0));
       const assemble = t < 2.85 ? smoothstep(0.0, 2.75, t) : 1.0;
       const meshAlpha = t < 2.85 ? smoothstep(0.55, 2.45, t) : 1.0;
-      const openWave = t < 2.6 ? 0.02 : t < 10.2 ? 0.02 + 0.96 * smoothstep(2.6, 10.0, t) : 0.96 + 0.04 * Math.sin(t * 0.65);
+      const openWave = t < 2.6 ? 0.02 : t < 10.2 ? 0.02 + 0.96 * smoothstep(2.6, 10.0, t) : 0.96 + 0.04 * mScale * Math.sin(mt * 0.65);
 
       const aspect = outW / outH;
       const isPortrait = aspect < 0.88;
@@ -2280,7 +2288,7 @@ void main() {
         targetZ = frontFocus * Math.cos(camYaw);
       } else {
         zoomDist = (isPortrait ? 2.45 : 2.15) / userZoom;
-        camYaw = userYaw + t * 0.04;
+        camYaw = userYaw + mt * 0.04;
         camPitch = 0.34 + userPitch;
         targetY = userZoom > 1.8 ? 0.20 : (isPortrait ? 0.04 : -0.08);
         macroAmt = smoothstep(2.0, 4.5, userZoom);
@@ -2318,7 +2326,7 @@ void main() {
         gl.uniform1i(uR.petalAtlas, 0);
         gl.uniformMatrix4fv(uR.vp, false, vp);
         gl.uniform1f(uR.bloom, openWave);
-        gl.uniform1f(uR.time, t);
+        gl.uniform1f(uR.time, mt);
         gl.uniform3f(uR.eye, eye[0], eye[1], eye[2]);
         gl.uniform1f(uR.alpha, meshAlpha);
         gl.uniform1f(uR.macro, macroAmt);
@@ -2346,7 +2354,7 @@ void main() {
         gl.bindTexture(gl.TEXTURE_2D, leafPBRTex);
         gl.uniform1i(uL.leafPBR, 0);
         gl.uniformMatrix4fv(uL.vp, false, vp);
-        gl.uniform1f(uL.time, t);
+        gl.uniform1f(uL.time, mt);
         gl.uniform3f(uL.eye, eye[0], eye[1], eye[2]);
         gl.uniform1f(uL.alpha, meshAlpha);
         gl.uniform1f(uL.overhead, overheadFade);
@@ -2363,7 +2371,7 @@ void main() {
         gl.useProgram(folPtsProg);
         gl.bindVertexArray(folVAO);
         gl.uniformMatrix4fv(uFP.vp, false, vp);
-        gl.uniform1f(uFP.time, t);
+        gl.uniform1f(uFP.time, mt);
         gl.uniform1f(uFP.alpha, meshAlpha);
         gl.uniform1f(uFP.overhead, overheadFade);
         gl.uniform1f(uFP.macro, macroAmt);
@@ -2379,7 +2387,7 @@ void main() {
         gl.bindVertexArray(coalVAO);
         gl.uniformMatrix4fv(uCoal.vp, false, vp);
         gl.uniform1f(uCoal.assemble, assemble);
-        gl.uniform1f(uCoal.time, t);
+        gl.uniform1f(uCoal.time, mt);
         gl.uniform1f(uCoal.hue, hueShift);
         gl.drawArrays(gl.POINTS, 0, geom.coalCount);
       }
@@ -2387,7 +2395,7 @@ void main() {
       gl.useProgram(dustProg);
       gl.bindVertexArray(dustVAO);
       gl.uniformMatrix4fv(uD.vp, false, vp);
-      gl.uniform1f(uD.time, t);
+      gl.uniform1f(uD.time, mt);
       gl.uniform1f(uD.assemble, assemble);
       gl.uniform1f(uD.dpr, dpr);
       gl.uniform1f(uD.hue, hueShift);
@@ -2441,7 +2449,7 @@ void main() {
       gl.activeTexture(gl.TEXTURE2);
       gl.bindTexture(gl.TEXTURE_2D, nameTex);
       gl.uniform1i(uC.name, 2);
-      gl.uniform1f(uC.time, t);
+      gl.uniform1f(uC.time, reducedMotion() ? Math.max(1.6, mt) : t);
       gl.uniform1f(uC.nameFade, autoTour ? 1.0 - hideName : 1.0 - macroAmt);
       gl.uniform1f(uC.macroFade, macroAmt);
       gl.uniform1i(uC.style, styleIdx);

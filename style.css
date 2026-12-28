@@ -541,10 +541,8 @@ body {
   cursor: pointer;
 }
 
-.export-item:hover,
-.export-item:focus-visible {
+.export-item:hover {
   background: rgba(var(--accent-rgb), 0.24);
-  outline: none;
 }
 
 .stage-pill.is-recording {
@@ -950,6 +948,36 @@ body {
   color: rgb(135, 125, 132);
 }
 
+/* Visible keyboard focus (neon ring) */
+:where(
+  .btn,
+  .mode-tab,
+  .scene-chip,
+  .swatch,
+  .starter-pill,
+  .mini-pill-btn,
+  .cat-pill,
+  .lib-item,
+  .stage-pill,
+  .export-item,
+  .music-pill,
+  .spotify-toggle,
+  .spotify-open,
+  .credit-author,
+  .credit-icon-link,
+  .photo-dropzone,
+  .gen-input,
+  .gen-url-value
+):focus-visible {
+  outline: 2px solid var(--pink-soft);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.28), 0 0 18px rgba(var(--accent-rgb), 0.55);
+}
+
+.export-item:focus-visible {
+  background: rgba(var(--accent-rgb), 0.24);
+}
+
 /* Creator Credit Badge */
 .credit-badge {
   position: fixed;
@@ -1325,4 +1353,32 @@ body {
   bottom: 0;
   right: 0;
   overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .music-dot {
+    animation: none !important;
+  }
+
+  .gate.fade-out,
+  .btn-okay:hover,
+  .btn-okay:active,
+  .stage-pill:hover,
+  .music-pill:hover,
+  .swatch:hover,
+  .swatch.is-active,
+  .scene-chip:hover,
+  .credit-icon-link:hover,
+  .spotify-wrap.is-collapsed .spotify-arrow {
+    transform: none !important;
+  }
 }
