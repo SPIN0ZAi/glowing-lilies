@@ -1,6 +1,9 @@
 (() => {
   "use strict";
 
+  const reduceQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const motionScale = () => (reduceQuery && reduceQuery.matches ? 0.15 : 1.0);
+
   const TONE_RAMP = " .,:;~+*=#@";
   // 13 directional contour slots matching LiliesShaders AUX_MERGE_FS:
   // 0:/  1:\  2:|  3:-  4:_  5:^  6:v  7:(  8:)  9:,  10:.  11:'  12::
@@ -1389,6 +1392,9 @@ void main() {
     };
 
     function stepFrame(t) {
+      const mScale = motionScale();
+      // Keep the short reveal at normal pace, then calm ongoing motion.
+      const mt = t < 3.4 ? t : 3.4 + (t - 3.4) * mScale;
       smoothPtrX += (targetPtrX - smoothPtrX) * 0.06;
       smoothPtrY += (targetPtrY - smoothPtrY) * 0.06;
 
@@ -1409,7 +1415,7 @@ void main() {
       gl.uniform2f(uA.outSz, outW, outH);
       gl.uniform2f(uA.phSz, photoFeat.width, photoFeat.height);
       gl.uniform1i(uA.motion, motionId);
-      gl.uniform1f(uA.time, t);
+      gl.uniform1f(uA.time, mt);
       gl.uniform1f(uA.hue, hueShift);
       gl.uniform2f(uA.ptr, smoothPtrX, smoothPtrY);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -1454,7 +1460,7 @@ void main() {
       gl.bindVertexArray(starVAO);
       gl.uniform2f(uS.outSz, outW, outH);
       gl.uniform2f(uS.phSz, photoFeat.width, photoFeat.height);
-      gl.uniform1f(uS.time, t);
+      gl.uniform1f(uS.time, mt);
       gl.uniform1f(uS.dpr, dpr);
       gl.uniform3f(uS.neon, photoFeat.domNeon[0], photoFeat.domNeon[1], photoFeat.domNeon[2]);
       gl.drawArrays(gl.POINTS, 0, starCount);
@@ -1497,7 +1503,7 @@ void main() {
       gl.uniform1iv(uF.word, wordIdx);
       gl.uniform1i(uF.wLen, Math.min(16, cleanWord.length));
       gl.uniform1iv(uF.edge, edgeIdx);
-      gl.uniform1f(uF.time, t);
+      gl.uniform1f(uF.time, mt);
       gl.uniform3f(uF.neon, photoFeat.domNeon[0], photoFeat.domNeon[1], photoFeat.domNeon[2]);
       gl.uniform1f(uF.hue, hueShift);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

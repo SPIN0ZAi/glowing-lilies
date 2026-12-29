@@ -1,6 +1,9 @@
 (() => {
   "use strict";
 
+  const reduceQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const motionScale = () => (reduceQuery && reduceQuery.matches ? 0.15 : 1.0);
+
   const BACKGROUND = [4, 2, 3];
   const SEED = 11;
 
@@ -1175,18 +1178,21 @@
     const lilyMat = new Float32Array(9);
 
     function stepFrame(t) {
+      const mScale = motionScale();
+      // Keep the opening bloom at normal pace, then calm ongoing motion.
+      const mt = t < 5.3 ? t : 5.3 + (t - 5.3) * mScale;
       // 1. Blooming curve (starts closed at t=0, smoothly opens 0 -> 100%, then gently breathes forever)
       const b1Open = easeOutCubic(t / 4.8);
       const b2Open = easeOutCubic((t - 0.5) / 4.8);
-      const b1 = t < 4.8 ? b1Open : 0.935 + 0.065 * (0.5 + 0.5 * Math.cos((t - 4.8) * 1.15));
-      const b2 = t < 5.3 ? b2Open : 0.935 + 0.065 * (0.5 + 0.5 * Math.cos((t - 5.3) * 1.15 + 1.0));
+      const b1 = t < 4.8 ? b1Open : 0.935 + 0.065 * mScale * (0.5 + 0.5 * Math.cos((mt - 4.8) * 1.15));
+      const b2 = t < 5.3 ? b2Open : 0.935 + 0.065 * mScale * (0.5 + 0.5 * Math.cos((mt - 5.3) * 1.15 + 1.0));
       const blooms = [b1, b2];
       const avgBloom = 0.5 * (b1 + b2);
 
       // 2. Continuous 3D bouquet movement & rotation
-      const yawDeg = SWAY + 24.0 * Math.sin(t * 0.42);
-      const pitchDeg = 5.5 * Math.sin(t * 0.31 + 0.6);
-      const rollDeg = ROLL + 3.2 * Math.cos(t * 0.37);
+      const yawDeg = SWAY + 24.0 * mScale * Math.sin(mt * 0.42);
+      const pitchDeg = 5.5 * mScale * Math.sin(mt * 0.31 + 0.6);
+      const rollDeg = ROLL + 3.2 * mScale * Math.cos(mt * 0.37);
       const rY = rotation([0, 1, 0], (yawDeg * Math.PI) / 180);
       const rX = rotation([1, 0, 0], (pitchDeg * Math.PI) / 180);
       const rZ = rotation([0, 0, 1], (rollDeg * Math.PI) / 180);
@@ -1202,7 +1208,7 @@
       // 3. Reset light & group accumulators with gently breathing smoke
       groupLuma.fill(0);
       for (let i = 0; i < count; i++) {
-        const wave = 0.78 + 0.28 * Math.sin(t * 0.95 + smokePhase[i]);
+        const wave = 0.78 + 0.28 * mScale * Math.sin(mt * 0.95 + smokePhase[i]);
         const sr = smokeBase[i * 3] * wave;
         const sg = smokeBase[i * 3 + 1] * wave;
         const sb = smokeBase[i * 3 + 2] * wave;
@@ -1224,7 +1230,7 @@
         const px = gPos[i * 3] - pivX;
         const py = gPos[i * 3 + 1] - pivY;
         const pz = gPos[i * 3 + 2] - pivZ;
-        const swayOffset = 0.016 * gSway[i] * Math.sin(t * 1.45 + py * 3.5);
+        const swayOffset = 0.016 * mScale * gSway[i] * Math.sin(mt * 1.45 + py * 3.5);
         const wx = px * m0 + py * m3 + pz * m6 + pivX + swayOffset;
         const wy = px * m1 + py * m4 + pz * m7 + pivY;
         const col = Math.floor((halfW + wx * scale) / cellW);
@@ -1247,7 +1253,7 @@
       const bOx = (bud.base[0] - pivX) * m0 + (bud.base[1] - pivY) * m3 + (bud.base[2] - pivZ) * m6 + pivX;
       const bOy = (bud.base[0] - pivX) * m1 + (bud.base[1] - pivY) * m4 + (bud.base[2] - pivZ) * m7 + pivY;
       const bm0 = budMat[0], bm1 = budMat[1], bm3 = budMat[3], bm4 = budMat[4], bm6 = budMat[6], bm7 = budMat[7];
-      const budScale = 0.96 + 0.06 * Math.sin(t * 1.3);
+      const budScale = 0.96 + 0.06 * mScale * Math.sin(mt * 1.3);
       for (let i = 0; i < bud.area.length; i++) {
         const bx = bud.pos[i * 3] * budScale;
         const by = bud.pos[i * 3 + 1] * budScale;
@@ -1293,7 +1299,7 @@
         const widthScale = 0.55 + 0.45 * bloom;
         const lSize = lily.size;
         const shine = lily.shine;
-        const causticPhase = CAUSTIC_ANGLE - t * 0.65;
+        const causticPhase = CAUSTIC_ANGLE - mt * 0.65;
         const pCount = lily.count;
         const worldPos = lily.worldPos;
 
@@ -1496,20 +1502,20 @@
       for (let i = 0; i < sparkleItems.length; i++) {
         const sp = sparkleItems[i];
         const wp = lilies[sp.li].worldPos;
-        const lightVal = smoothstep(0.55, 1.0, 0.5 + 0.5 * Math.sin(t * sp.speed + sp.phase));
+        const lightVal = smoothstep(0.55, 1.0, 0.5 + 0.5 * Math.sin(mt * sp.speed + sp.phase));
         addStar(wp[sp.idx * 3], wp[sp.idx * 3 + 1], lightVal);
       }
 
       for (let i = 0; i < glitterItems.length; i++) {
         const gl = glitterItems[i];
-        const driftCycle = ((t * gl.driftSpeed + gl.phase) % 1.0);
-        const px = gl.x - pivX + 0.04 * Math.sin(t * 0.7 + gl.phase);
+        const driftCycle = ((mt * gl.driftSpeed + gl.phase) % 1.0);
+        const px = gl.x - pivX + 0.04 * mScale * Math.sin(mt * 0.7 + gl.phase);
         const py = gl.y - pivY + driftCycle * 0.28;
         const pz = gl.z - pivZ;
         const wx = px * m0 + py * m3 + pz * m6 + pivX;
         const wy = px * m1 + py * m4 + pz * m7 + pivY;
         const fade = Math.sin(Math.PI * driftCycle);
-        const lightVal = fade * smoothstep(0.45, 1.0, 0.5 + 0.5 * Math.sin(t * gl.speed + gl.phase));
+        const lightVal = fade * smoothstep(0.45, 1.0, 0.5 + 0.5 * Math.sin(mt * gl.speed + gl.phase));
         addStar(wx, wy, lightVal);
       }
 

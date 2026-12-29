@@ -1,6 +1,9 @@
 (() => {
   "use strict";
 
+  const reduceQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  const motionScale = () => (reduceQuery && reduceQuery.matches ? 0.15 : 1.0);
+
   const CDN_BASES = [
     "https://cdn.jsdelivr.net/npm/ascii-magic-art@1.1.0/",
     "https://unpkg.com/ascii-magic-art@1.1.0/",
@@ -385,9 +388,11 @@ void main() {
     };
 
     function stepFrame(t) {
+      const mScale = motionScale();
+      const mt = t < 1.5 ? t : 1.5 + (t - 1.5) * mScale;
       if (lastDrawT < 0 || t - lastDrawT >= stepInterval) {
         lastDrawT = t;
-        const frame = drawFn(t);
+        const frame = drawFn(mt);
         const pal = (typeof frame === "object" && frame.palette) || meta.palette || {};
         srcCtx.clearRect(0, 0, srcW, srcH);
         paint(srcCtx, frame, pal, {
@@ -417,7 +422,7 @@ void main() {
       gl.uniform2f(uP.outSz, outW, outH);
       gl.uniform2f(uP.srcSz, srcW, srcH);
       gl.uniform1i(uP.glow, glowMode);
-      gl.uniform1f(uP.time, t);
+      gl.uniform1f(uP.time, mt);
       gl.uniform1f(uP.hue, hueShift);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
@@ -455,7 +460,7 @@ void main() {
         gl.blendFunc(gl.ONE, gl.ONE);
         gl.useProgram(sparkProg);
         gl.bindVertexArray(starVAO);
-        gl.uniform1f(uS.time, t);
+        gl.uniform1f(uS.time, mt);
         gl.drawArrays(gl.POINTS, 0, starCount);
         gl.disable(gl.BLEND);
       }
@@ -478,7 +483,7 @@ void main() {
       gl.bindTexture(gl.TEXTURE_2D, nameTex);
       gl.uniform1i(uF.name, 3);
       gl.uniform1i(uF.glowMode, glowMode);
-      gl.uniform1f(uF.time, t);
+      gl.uniform1f(uF.time, mt);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
       return {

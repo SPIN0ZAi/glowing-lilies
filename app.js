@@ -287,6 +287,19 @@
   const activeSceneMeta = getActiveSceneMeta(rawScene);
   const activeLibInfo = isLibMode ? lookupCatalogPiece(rawLib) : null;
 
+  const reduceMotionQuery = window.matchMedia
+    ? window.matchMedia("(prefers-reduced-motion: reduce)")
+    : null;
+  const prefersReducedMotion = () => Boolean(reduceMotionQuery && reduceMotionQuery.matches);
+  const a11yLive = document.getElementById("a11y-live");
+  let a11yLiveSeq = 0;
+  function announce(message) {
+    if (!a11yLive || !message) return;
+    a11yLiveSeq += 1;
+    // Toggle a trailing space to make repeated identical messages announce reliably.
+    a11yLive.textContent = a11yLiveSeq % 2 ? `${message} ` : message;
+  }
+
   let ctx2d = null;
   let sim = null;
   let simPromise = null;
@@ -390,6 +403,7 @@
         btn.dataset.scene = sc.id;
         btn.setAttribute("role", "radio");
         btn.setAttribute("aria-checked", String(sc.id === selectedScene));
+        btn.tabIndex = sc.id === selectedScene ? 0 : -1;
         btn.title = `${sc.name} — ${sc.subtitle}`;
         const svg = SCENE_ICONS[sc.icon] || SCENE_ICONS.lily;
         btn.innerHTML = `<span class="scene-chip-icon" aria-hidden="true">${svg}</span><span class="scene-chip-label">${sc.name}</span>`;
@@ -401,19 +415,20 @@
     function renderLibCategories() {
       if (!libCatsEl) return;
       libCatsEl.innerHTML = "";
-      const allBtn = document.createElement("button");
-      allBtn.type = "button";
-      allBtn.className = "cat-pill" + (selectedLibCat === -1 ? " is-active" : "");
-      allBtn.textContent = `All (${amaCat.pieces.length})`;
-      allBtn.dataset.cat = "-1";
-      libCatsEl.appendChild(allBtn);
-
-      amaCat.cats.forEach((c, idx) => {
+      const cats = [{ idx: -1, label: `All (${amaCat.pieces.length})` }].concat(
+        amaCat.cats.map((c, idx) => ({ idx, label: c[1] }))
+      );
+      cats.forEach((c) => {
         const b = document.createElement("button");
         b.type = "button";
-        b.className = "cat-pill" + (selectedLibCat === idx ? " is-active" : "");
-        b.textContent = c[1];
-        b.dataset.cat = String(idx);
+        b.className = "cat-pill" + (selectedLibCat === c.idx ? " is-active" : "");
+        b.textContent = c.label;
+        b.dataset.cat = String(c.idx);
+        b.setAttribute("role", "tab");
+        b.id = `libcat-${c.idx}`;
+        b.setAttribute("aria-selected", String(selectedLibCat === c.idx));
+        b.setAttribute("aria-controls", "lib-grid");
+        b.tabIndex = selectedLibCat === c.idx ? 0 : -1;
         libCatsEl.appendChild(b);
       });
     }
@@ -443,6 +458,8 @@
         btn.type = "button";
         btn.className = "lib-item" + (row[0] === selectedLibSlug ? " is-active" : "");
         btn.dataset.slug = row[0];
+        btn.setAttribute("role", "option");
+        btn.setAttribute("aria-selected", String(row[0] === selectedLibSlug));
         const catTitle = (amaCat.cats[row[2]] && amaCat.cats[row[2]][1]) || "";
         btn.title = row[7] ? `${row[1]} (${catTitle}) — ${row[7].replace(/,/g, ", ")}` : row[1];
         btn.innerHTML = `<span class="lib-item-title">${row[1]}</span><span class="lib-item-meta">${catTitle} · ${row[3]}×${row[4]}</span>`;
@@ -458,7 +475,7 @@
     }
 
     // 3. Handle Photo Intake (Drop / Browse / Ctrl+V / Starters)
-    function applyStarter(kind) {
+    function applyStarter(kind, opts = {}) {
       if (!window.PhotoEngineGL) return;
       selectedSample = kind;
       selectedPhotoHashData = "";
@@ -469,12 +486,15 @@
       photoDropPrompt.innerHTML = `<span class="photo-drop-title">Starter: ${kind[0].toUpperCase() + kind.slice(1)}</span><span class="photo-drop-hint">Or drop/paste any Pinterest photo to replace</span>`;
       if (photoStatus) photoStatus.textContent = `Ready · Starter preset`;
       photoDropzone.parentElement.querySelectorAll(".starter-pill").forEach((b) => {
-        b.classList.toggle("is-active", b.dataset.sample === kind);
+        const active = b.dataset.sample === kind;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-pressed", String(active));
       });
       if (kind === "aurora" && selectedMotion !== "aurora") {
         setPhotoMotion("aurora");
       }
       syncUrl();
+      if (opts.announce) announce(`Starter photo: ${kind}`);
     }
 
     const PHOTO_CACHE_PREFIX = "gl_photo_";
@@ -525,7 +545,7 @@
       } catch (_) { }
     }
 
-    function handlePhotoSource(imgOrFile) {
+    function handlePhotoSource(imgOrFile, sourceLabel) {
       if (!window.PhotoEngineGL) return;
       const processImg = (imgEl) => {
         const maxSide = 840;
@@ -550,8 +570,12 @@
         photoPreviewImg.classList.remove("hidden");
         photoDropPrompt.innerHTML = `<span class="photo-drop-title">Custom photo loaded (${w}×${h})</span><span class="photo-drop-hint">Embedded in share link (${Math.round(compact.length / 102) / 10} KB)</span>`;
         if (photoStatus) photoStatus.textContent = "Ready · Shareable anywhere!";
-        photoDropzone.parentElement.querySelectorAll(".starter-pill").forEach((b) => b.classList.remove("is-active"));
+        photoDropzone.parentElement.querySelectorAll(".starter-pill").forEach((b) => {
+          b.classList.remove("is-active");
+          b.setAttribute("aria-pressed", "false");
+        });
         syncUrl();
+        announce(sourceLabel ? `${sourceLabel} photo loaded, ${w} by ${h}` : `Photo loaded, ${w} by ${h}`);
       };
 
       if (imgOrFile instanceof File || imgOrFile instanceof Blob) {
@@ -564,26 +588,33 @@
           .catch(() => {
             URL.revokeObjectURL(url);
             if (genHint) genHint.textContent = "Could not read that image file.";
+            announce("Could not read that image file");
           });
       }
     }
 
-    function setPhotoMotion(m) {
+    function setPhotoMotion(m, opts = {}) {
       selectedMotion = m;
       if (photoMotionPills) {
         photoMotionPills.querySelectorAll(".mini-pill-btn").forEach((b) => {
-          b.classList.toggle("is-active", b.dataset.motion === m);
+          const active = b.dataset.motion === m;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-pressed", String(active));
         });
       }
+      if (opts.announce) announce(`Motion: ${m}`);
     }
 
-    function setPhotoSurface(s) {
+    function setPhotoSurface(s, opts = {}) {
       selectedSurface = s;
       if (photoSurfacePills) {
         photoSurfacePills.querySelectorAll(".mini-pill-btn").forEach((b) => {
-          b.classList.toggle("is-active", b.dataset.surface === s);
+          const active = b.dataset.surface === s;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-pressed", String(active));
         });
       }
+      if (opts.announce) announce(`Surface: ${s}`);
     }
 
     function buildActiveShareUrl(forPreviewOrCopy) {
@@ -647,11 +678,93 @@
       }
     }
 
+    function getGridColumns(gridEl) {
+      if (!gridEl) return 1;
+      const children = Array.from(gridEl.children).filter(
+        (el) => el.nodeType === 1 && !el.classList.contains("lib-item-meta")
+      );
+      if (children.length <= 1) return children.length || 1;
+      const firstTop = children[0].offsetTop;
+      let cols = 0;
+      for (const child of children) {
+        if (Math.abs(child.offsetTop - firstTop) > 2) break;
+        cols += 1;
+      }
+      return Math.max(1, cols);
+    }
+
+    function setRovingTabindex(items, activeIndex) {
+      items.forEach((el, i) => {
+        el.tabIndex = i === activeIndex ? 0 : -1;
+      });
+    }
+
+    function setupRovingRadioGroup(container, itemSelector, { onSelect, columns = () => 1 } = {}) {
+      if (!container) return { refresh: () => {} };
+      const getItems = () => Array.from(container.querySelectorAll(itemSelector));
+      const getActiveIndex = (items) => {
+        const selected = items.findIndex((el) => el.getAttribute("aria-checked") === "true");
+        if (selected >= 0) return selected;
+        const focusIdx = items.findIndex((el) => el === document.activeElement);
+        return focusIdx >= 0 ? focusIdx : 0;
+      };
+      const selectItem = (items, index, moveFocus) => {
+        if (!items[index]) return;
+        setRovingTabindex(items, index);
+        if (onSelect) onSelect(items[index], index, items);
+        if (moveFocus) items[index].focus();
+      };
+
+      container.addEventListener("keydown", (e) => {
+        const items = getItems();
+        if (!items.length) return;
+        const current = items.indexOf(document.activeElement);
+        if (current < 0) return;
+        const cols = Math.max(1, columns(items) || 1);
+        let next = null;
+        switch (e.key) {
+          case "ArrowRight": next = (current + 1) % items.length; break;
+          case "ArrowLeft": next = (current - 1 + items.length) % items.length; break;
+          case "ArrowDown": next = (current + cols) % items.length; break;
+          case "ArrowUp": next = (current - cols + items.length) % items.length; break;
+          case "Home": next = 0; break;
+          case "End": next = items.length - 1; break;
+          case "Enter":
+          case " ":
+            e.preventDefault();
+            selectItem(items, current, false);
+            return;
+          default:
+            return;
+        }
+        e.preventDefault();
+        selectItem(items, next, true);
+      });
+
+      container.addEventListener("click", (e) => {
+        const items = getItems();
+        const item = e.target.closest(itemSelector);
+        if (!item || !container.contains(item)) return;
+        const idx = items.indexOf(item);
+        if (idx >= 0) setRovingTabindex(items, idx);
+      });
+
+      const refresh = () => {
+        const items = getItems();
+        if (!items.length) return;
+        setRovingTabindex(items, getActiveIndex(items));
+      };
+      refresh();
+      return { refresh };
+    }
+
     function syncUrl() {
       generatedUrlInput.value = buildActiveShareUrl(false);
       const songVal = songInput.value.trim();
       if (songVal && !parseSongUrl(songVal)) {
-        genHint.textContent = "Paste a valid YouTube or Spotify song link (or leave empty).";
+        const msg = "Paste a valid YouTube or Spotify song link (or leave empty).";
+        if (genHint.textContent !== msg) announce(msg);
+        genHint.textContent = msg;
       } else {
         genHint.textContent = "";
       }
@@ -659,10 +772,12 @@
 
     function switchMode(newMode) {
       genMode = newMode;
-      modeTabs.querySelectorAll(".mode-tab").forEach((t) => {
+      const tabs = Array.from(modeTabs.querySelectorAll(".mode-tab"));
+      tabs.forEach((t) => {
         const active = t.dataset.mode === newMode;
         t.classList.toggle("is-active", active);
         t.setAttribute("aria-selected", String(active));
+        t.tabIndex = active ? 0 : -1;
       });
       panelScene.classList.toggle("hidden", newMode !== "scene");
       panelLibrary.classList.toggle("hidden", newMode !== "library");
@@ -676,49 +791,93 @@
         const tab = e.target.closest(".mode-tab");
         if (tab && tab.dataset.mode) switchMode(tab.dataset.mode);
       });
+      modeTabs.addEventListener("keydown", (e) => {
+        const tabs = Array.from(modeTabs.querySelectorAll(".mode-tab"));
+        const current = tabs.indexOf(document.activeElement);
+        if (current < 0) return;
+        let next = null;
+        if (e.key === "ArrowRight") next = (current + 1) % tabs.length;
+        else if (e.key === "ArrowLeft") next = (current - 1 + tabs.length) % tabs.length;
+        else if (e.key === "Home") next = 0;
+        else if (e.key === "End") next = tabs.length - 1;
+        if (next === null) return;
+        e.preventDefault();
+        switchMode(tabs[next].dataset.mode);
+        tabs[next].focus();
+      });
     }
+
+    const selectColor = (btn) => {
+      selectedColor = btn.dataset.theme || "auto";
+      colorPicker.querySelectorAll(".swatch").forEach((s) => {
+        const active = s === btn;
+        s.classList.toggle("is-active", active);
+        s.setAttribute("aria-checked", String(active));
+        s.tabIndex = active ? 0 : -1;
+      });
+      syncCopyText();
+      syncUrl();
+      announce(`Color: ${btn.getAttribute("aria-label") || selectedColor}`);
+    };
 
     if (colorPicker) {
       colorPicker.querySelectorAll(".swatch").forEach((s) => {
-        s.classList.toggle("is-active", (s.dataset.theme || "auto") === selectedColor);
+        s.setAttribute("role", "radio");
+        s.setAttribute("aria-checked", String((s.dataset.theme || "auto") === selectedColor));
+        s.tabIndex = (s.dataset.theme || "auto") === selectedColor ? 0 : -1;
+      });
+      const colorRoving = setupRovingRadioGroup(colorPicker, ".swatch", {
+        columns: () => 1,
+        onSelect: (btn) => selectColor(btn),
       });
       colorPicker.addEventListener("click", (e) => {
         const btn = e.target.closest(".swatch");
         if (!btn) return;
-        selectedColor = btn.dataset.theme || "auto";
-        colorPicker.querySelectorAll(".swatch").forEach((s) => s.classList.toggle("is-active", s === btn));
-        syncCopyText();
-        syncUrl();
+        selectColor(btn);
+        colorRoving.refresh();
       });
     }
 
+    const selectScene = (chip) => {
+      selectedScene = chip.dataset.scene || "lilies";
+      scenePicker.querySelectorAll(".scene-chip").forEach((c) => {
+        const active = c === chip;
+        c.classList.toggle("is-active", active);
+        c.setAttribute("aria-checked", String(active));
+        c.tabIndex = active ? 0 : -1;
+      });
+      syncCopyText();
+      syncUrl();
+    };
+
     if (scenePicker) {
+      setupRovingRadioGroup(scenePicker, ".scene-chip", {
+        columns: () => getGridColumns(scenePicker),
+        onSelect: (chip) => selectScene(chip),
+      });
       scenePicker.addEventListener("click", (e) => {
         const chip = e.target.closest(".scene-chip");
-        if (!chip) return;
-        selectedScene = chip.dataset.scene || "lilies";
-        scenePicker.querySelectorAll(".scene-chip").forEach((c) => {
-          const active = c === chip;
-          c.classList.toggle("is-active", active);
-          c.setAttribute("aria-checked", String(active));
-        });
-        syncCopyText();
-        syncUrl();
+        if (chip) selectScene(chip);
       });
     }
 
     if (roseStylePills) {
       roseStylePills.querySelectorAll(".mini-pill-btn").forEach((b) => {
-        b.classList.toggle("is-active", b.dataset.rstyle === selectedRoseStyle);
+        const active = b.dataset.rstyle === selectedRoseStyle;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-pressed", String(active));
       });
       roseStylePills.addEventListener("click", (e) => {
         const b = e.target.closest(".mini-pill-btn");
         if (!b || !b.dataset.rstyle) return;
         selectedRoseStyle = b.dataset.rstyle;
         roseStylePills.querySelectorAll(".mini-pill-btn").forEach((el) => {
-          el.classList.toggle("is-active", el === b);
+          const active = el === b;
+          el.classList.toggle("is-active", active);
+          el.setAttribute("aria-pressed", String(active));
         });
         syncUrl();
+        announce(`Rose style: ${b.textContent.trim()}`);
       });
     }
 
@@ -729,6 +888,21 @@
         selectedLibCat = parseInt(p.dataset.cat, 10);
         renderLibCategories();
         renderLibGrid();
+        const active = libCatsEl.querySelector(".cat-pill.is-active");
+        if (active) active.focus();
+      });
+      libCatsEl.addEventListener("keydown", (e) => {
+        const pills = Array.from(libCatsEl.querySelectorAll(".cat-pill"));
+        const current = pills.indexOf(document.activeElement);
+        if (current < 0) return;
+        let next = null;
+        if (e.key === "ArrowRight") next = (current + 1) % pills.length;
+        else if (e.key === "ArrowLeft") next = (current - 1 + pills.length) % pills.length;
+        else if (e.key === "Home") next = 0;
+        else if (e.key === "End") next = pills.length - 1;
+        if (next === null) return;
+        e.preventDefault();
+        pills[next].click();
       });
     }
 
@@ -738,10 +912,30 @@
         if (!item) return;
         selectedLibSlug = item.dataset.slug;
         libGridEl.querySelectorAll(".lib-item").forEach((el) => {
-          el.classList.toggle("is-active", el === item);
+          const active = el === item;
+          el.classList.toggle("is-active", active);
+          el.setAttribute("aria-selected", String(active));
         });
         syncCopyText();
         syncUrl();
+      });
+      libGridEl.addEventListener("keydown", (e) => {
+        const items = Array.from(libGridEl.querySelectorAll(".lib-item"));
+        const current = items.indexOf(document.activeElement);
+        if (current < 0) return;
+        const cols = getGridColumns(libGridEl);
+        let next = null;
+        if (e.key === "ArrowRight") next = current + 1;
+        else if (e.key === "ArrowLeft") next = current - 1;
+        else if (e.key === "ArrowDown") next = current + cols;
+        else if (e.key === "ArrowUp") next = current - cols;
+        else if (e.key === "Home") next = 0;
+        else if (e.key === "End") next = items.length - 1;
+        if (next === null) return;
+        e.preventDefault();
+        const idx = Math.max(0, Math.min(items.length - 1, next));
+        items[idx].click();
+        items[idx].focus();
       });
     }
 
@@ -750,11 +944,15 @@
     }
 
     if (libStyleBtn) {
+      libStyleBtn.setAttribute("aria-pressed", String(libGlowStyle === "glow"));
       libStyleBtn.addEventListener("click", () => {
         libGlowStyle = libGlowStyle === "glow" ? "native" : "glow";
-        libStyleBtn.classList.toggle("is-active", libGlowStyle === "glow");
-        libStyleBtn.textContent = libGlowStyle === "glow" ? "Neon Glow" : "Native";
+        const glowing = libGlowStyle === "glow";
+        libStyleBtn.classList.toggle("is-active", glowing);
+        libStyleBtn.setAttribute("aria-pressed", String(glowing));
+        libStyleBtn.textContent = glowing ? "Neon Glow" : "Native";
         syncUrl();
+        announce(`ASCII style: ${glowing ? "Neon Glow" : "Native"}`);
       });
     }
 
@@ -775,14 +973,14 @@
         e.preventDefault();
         photoDropzone.classList.remove("is-drag");
         const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-        if (f && f.type.startsWith("image/")) handlePhotoSource(f);
+        if (f && f.type.startsWith("image/")) handlePhotoSource(f, "Dropped");
       });
     }
 
     if (photoFileInput) {
       photoFileInput.addEventListener("change", () => {
         const f = photoFileInput.files && photoFileInput.files[0];
-        if (f) handlePhotoSource(f);
+        if (f) handlePhotoSource(f, "Uploaded");
       });
     }
 
@@ -793,21 +991,21 @@
       for (const item of items) {
         if (item.type.startsWith("image/")) {
           const blob = item.getAsFile();
-          if (blob) handlePhotoSource(blob);
+          if (blob) handlePhotoSource(blob, "Pasted");
           break;
         }
       }
     });
 
     panelPhoto.querySelectorAll(".starter-pill").forEach((b) => {
-      b.addEventListener("click", () => applyStarter(b.dataset.sample));
+      b.addEventListener("click", () => applyStarter(b.dataset.sample, { announce: true }));
     });
 
     if (photoMotionPills) {
       photoMotionPills.addEventListener("click", (e) => {
         const b = e.target.closest(".mini-pill-btn");
         if (!b) return;
-        setPhotoMotion(b.dataset.motion);
+        setPhotoMotion(b.dataset.motion, { announce: true });
         syncUrl();
       });
     }
@@ -816,7 +1014,7 @@
       photoSurfacePills.addEventListener("click", (e) => {
         const b = e.target.closest(".mini-pill-btn");
         if (!b) return;
-        setPhotoSurface(b.dataset.surface);
+        setPhotoSurface(b.dataset.surface, { announce: true });
         syncUrl();
       });
     }
@@ -844,12 +1042,14 @@
       const val = nameInput.value.trim();
       if (genMode === "scene" && !val) {
         genHint.textContent = "Type a name first.";
+        announce("Type a name first");
         nameInput.focus();
         return false;
       }
       const songVal = songInput.value.trim();
       if (songVal && !parseSongUrl(songVal)) {
         genHint.textContent = "That doesn't look like a YouTube or Spotify link.";
+        announce("That doesn't look like a YouTube or Spotify link");
         songInput.focus();
         return false;
       }
@@ -863,10 +1063,12 @@
       try {
         await navigator.clipboard.writeText(shareUrl);
         genHint.textContent = "Link copied! Ready to send.";
+        announce("Link copied to clipboard");
       } catch (_) {
         generatedUrlInput.select();
         document.execCommand("copy");
         genHint.textContent = "Link selected and copied!";
+        announce("Link copied to clipboard");
       }
     });
 
@@ -890,6 +1092,12 @@
       : ["(Nice try, that button is just for decoration)"];
     gateSub.textContent = lines[Math.min(noCount - 1, lines.length - 1)];
     gateSub.style.color = "var(--pink-soft)";
+    if (prefersReducedMotion()) {
+      // Gentle: no jumpy movement or shrinking; just a small opacity cue.
+      btnNo.style.transform = "none";
+      btnNo.style.opacity = String(Math.max(0.55, 1 - noCount * 0.1));
+      return;
+    }
     const maxDx = Math.min(180, Math.max(70, window.innerWidth * 0.28));
     const dx = (Math.random() - 0.5) * maxDx;
     const dy = (Math.random() - 0.5) * 70;
@@ -1187,9 +1395,12 @@
     if (builtSim && builtSim.mode === "webgl2-rose") {
       stageCtrlBtn.classList.remove("hidden");
       stageCtrlBtn.textContent = "Tour: Auto";
+      stageCtrlBtn.setAttribute("aria-pressed", "true");
       stageCtrlBtn.onclick = () => {
         const isAuto = builtSim.toggleTour();
         stageCtrlBtn.textContent = isAuto ? "Tour: Auto" : "Resume Auto";
+        stageCtrlBtn.setAttribute("aria-pressed", String(isAuto));
+        announce(isAuto ? "Rose tour: auto" : "Rose tour paused");
       };
       if (stageStyleBtn && builtSim.toggleRoseStyle) {
         const labels = (window.LoveRoseGL && window.LoveRoseGL.ROSE_STYLE_LABELS) || {
@@ -1203,26 +1414,36 @@
         stageStyleBtn.onclick = () => {
           const next = builtSim.toggleRoseStyle();
           stageStyleBtn.textContent = labels[next] || labels.stardust;
+          announce(`Rose style: ${(labels[next] || labels.stardust).replace(/^Style:\s*/, "")}`);
         };
       }
     } else if (builtSim && builtSim.mode === "webgl2-library") {
+      const initGlow = rawStyle !== "native";
       stageCtrlBtn.classList.remove("hidden");
-      stageCtrlBtn.textContent = rawStyle === "native" ? "Style: Native" : "Style: Neon Glow";
+      stageCtrlBtn.textContent = initGlow ? "Style: Neon Glow" : "Style: Native";
+      stageCtrlBtn.setAttribute("aria-pressed", String(initGlow));
       stageCtrlBtn.onclick = () => {
         const st = builtSim.toggleGlowStyle();
-        stageCtrlBtn.textContent = st === "glow" ? "Style: Neon Glow" : "Style: Native";
+        const label = st === "glow" ? "Style: Neon Glow" : "Style: Native";
+        stageCtrlBtn.textContent = label;
+        stageCtrlBtn.setAttribute("aria-pressed", String(st === "glow"));
+        announce(label);
       };
     } else if (builtSim && builtSim.mode === "webgl2-photo" && builtSim.toggleSurfaceStyle) {
       const surfLabel = (s) => (s === "stardust" ? "Style: Stardust" : s === "neon" ? "Style: Neon Silk" : "Style: Lilies Glyphs");
+      const initSurf = builtSim.getSurfaceStyle ? builtSim.getSurfaceStyle() : rawSurface;
       stageCtrlBtn.classList.remove("hidden");
-      stageCtrlBtn.textContent = surfLabel(builtSim.getSurfaceStyle ? builtSim.getSurfaceStyle() : rawSurface);
+      stageCtrlBtn.textContent = surfLabel(initSurf);
+      stageCtrlBtn.removeAttribute("aria-pressed");
       stageCtrlBtn.onclick = () => {
         const st = builtSim.toggleSurfaceStyle();
         stageCtrlBtn.textContent = surfLabel(st);
+        announce(`Surface style: ${surfLabel(st)}`);
       };
     } else {
       stageCtrlBtn.classList.add("hidden");
       stageCtrlBtn.onclick = null;
+      stageCtrlBtn.removeAttribute("aria-pressed");
     }
   }
 
@@ -1428,6 +1649,7 @@
 
       if (parsedSong.type === "youtube") {
         musicToggle.classList.remove("hidden");
+        musicToggle.setAttribute("aria-pressed", "true");
         const iframe = document.createElement("iframe");
         iframe.src = `https://www.youtube.com/embed/${parsedSong.id}?autoplay=1&playsinline=1&enablejsapi=1&loop=1&playlist=${parsedSong.id}&rel=0`;
         iframe.allow = "autoplay; encrypted-media; picture-in-picture";
@@ -1448,7 +1670,9 @@
             "*"
           );
           musicToggle.classList.toggle("is-paused", musicPaused);
+          musicToggle.setAttribute("aria-pressed", String(!musicPaused));
           musicLabel.textContent = musicPaused ? "Paused" : "Playing";
+          announce(musicPaused ? "Music paused" : "Music playing");
         });
       } else if (parsedSong.type === "spotify") {
         musicDock.classList.add("music-dock--spotify");
@@ -1528,12 +1752,30 @@
       gate.classList.add("fade-out");
       stage.classList.remove("hidden");
       stage.classList.add("visible");
+      gate.setAttribute("aria-hidden", "true");
+      setTimeout(() => { gate.classList.add("hidden"); }, 800);
+      if (btnBackGen) btnBackGen.focus();
       if (!running) {
         running = true;
         startTime = 0;
         animId = requestAnimationFrame(frame);
       }
     });
+  }
+
+  function onReducedMotionChange() {
+    if (btnNo) {
+      btnNo.style.transform = "";
+      btnNo.style.opacity = "";
+    }
+    if (simPromise) {
+      simPromise = buildSimulationAsync();
+      simPromise.catch((err) => console.error("Rebuild for motion preference failed:", err));
+    }
+  }
+  if (reduceMotionQuery) {
+    if (reduceMotionQuery.addEventListener) reduceMotionQuery.addEventListener("change", onReducedMotionChange);
+    else if (reduceMotionQuery.addListener) reduceMotionQuery.addListener(onReducedMotionChange);
   }
 
   if (isSharedExperience) {

@@ -76,6 +76,7 @@ uniform vec3 uScaleXYZ;
 uniform float uScalePaint;
 uniform float uCellArea;
 uniform float uTime;
+uniform float uMotionScale;
 uniform float uSwayAmp;
 uniform vec2 uWorldHalf;
 uniform float uGroupIdx;
@@ -86,7 +87,7 @@ out float vGroup;
 void main() {
   vec3 p = aPos * uScaleXYZ;
   vec3 worldPos = uMat * p + uOrigin;
-  worldPos.x += uSwayAmp * aSway * sin(uTime * 1.45 + p.y * 3.5);
+  worldPos.x += uSwayAmp * uMotionScale * aSway * sin(uTime * uMotionScale * 1.45 + p.y * 3.5);
   vPaint = aPaint * (uScalePaint / uCellArea);
   vGroup = uGroupIdx;
   gl_Position = vec4(worldPos.x / uWorldHalf.x, worldPos.y / uWorldHalf.y, 0.0, 1.0);
@@ -168,6 +169,7 @@ in vec2 vUv;
 uniform sampler2D uAuraTex;
 uniform vec2 uWorldHalf;
 uniform float uTime;
+uniform float uMotionScale;
 uniform vec3 uSmokeColA;
 uniform vec3 uSmokeColB;
 uniform vec3 uSmokeCrest;
@@ -215,7 +217,7 @@ void main() {
   float y = 0.96 - wy;
 
   float aura = texture(uAuraTex, vUv).r;
-  float drift = uTime * 0.024;
+  float drift = uTime * uMotionScale * 0.024;
   float w1 = fbm(vec2(x * 1.6 + drift, y * 1.6 - drift * 0.6), 4, 21.0);
   float w2 = fbm(vec2(x * 1.6 + 5.2 - drift * 0.5, y * 1.6 + 1.3 + drift), 4, 23.0);
   float n0 = fbm(vec2(x * 1.8 + 1.4 * w1, y * 0.7 + 1.2 * w2), 5, 25.0);
@@ -423,6 +425,7 @@ layout(location = 3) in float aOwner;
 
 uniform vec3 uGrowProg;
 uniform float uTime;
+uniform float uMotionScale;
 uniform float uCellArea;
 uniform vec2 uWorldHalf;
 out vec3 vPaint;
@@ -437,7 +440,7 @@ void main() {
     return;
   }
   vec2 p = aPos;
-  p.x += 0.010 * aGrow * sin(uTime * 1.15 + p.y * 2.5 + aOwner);
+  p.x += 0.010 * uMotionScale * aGrow * sin(uTime * uMotionScale * 1.15 + p.y * 2.5 + aOwner);
   vPaint = aCol * (vis / uCellArea) * 255.0;
   gl_Position = vec4(p.x / uWorldHalf.x, p.y / uWorldHalf.y, 0.0, 1.0);
   gl_PointSize = 1.0;
@@ -461,6 +464,7 @@ uniform vec3 uGrowProg;
 uniform vec3 uBloomProg;
 uniform float uFrontFilter;
 uniform float uTime;
+uniform float uMotionScale;
 uniform vec2 uWorldHalf;
 uniform float uThreadScale;
 uniform vec2 uCenterShift[3];
@@ -492,15 +496,15 @@ void main() {
 
   if (isRiser) {
     vis = 1.0 - smoothstep(gProg - 0.05, gProg + 0.02, aMeta.z);
-    pos.x += 0.010 * aMeta.z * sin(uTime * 1.15 + pos.y * 2.5 + aMeta.x);
-    float rise = pow(0.5 + 0.5 * cos(TAU * (2.5 * u - uTime * 0.42 + aMeta.y)), 8.0);
+    pos.x += 0.010 * uMotionScale * aMeta.z * sin(uTime * uMotionScale * 1.15 + pos.y * 2.5 + aMeta.x);
+    float rise = pow(0.5 + 0.5 * cos(TAU * (2.5 * u - uTime * uMotionScale * 0.42 + aMeta.y)), 8.0);
     waveMul = 0.7 + 2.4 * rise;
   } else {
     vis = smoothstep(0.15, 0.85, gProg) * (0.28 + 0.72 * smoothstep(0.0, 0.8, bProg));
     vec2 rel = (pos - uRestCenter[ow]) * uScaleMod[ow];
     pos = uRestCenter[ow] + rel + uCenterShift[ow];
-    pos.x += 0.012 * sin(uTime * 1.1 + float(ow));
-    float flow = pow(0.5 + 0.5 * cos(TAU * (1.2 * u + aMeta.y + 0.8182 - uTime * 0.25)), 3.0);
+    pos.x += 0.012 * uMotionScale * sin(uTime * uMotionScale * 1.1 + float(ow));
+    float flow = pow(0.5 + 0.5 * cos(TAU * (1.2 * u + aMeta.y + 0.8182 - uTime * uMotionScale * 0.25)), 3.0);
     waveMul = 1.0 - 0.35 + 1.05 * flow;
   }
 
@@ -530,6 +534,7 @@ uniform sampler2D uGreenTex;
 uniform sampler2D uBehindTex;
 uniform sampler2D uFrontTex;
 uniform float uTime;
+uniform float uMotionScale;
 uniform float uCornerHue;
 
 layout(location = 0) out vec4 outColor;
@@ -580,8 +585,8 @@ void main() {
 
   vec2 pixSize = 1.0 / vec2(texSize);
   vec2 swOff = vec2(
-    2.2 * sin(vUv.y * 42.0 + vUv.x * 16.0 + uTime * 0.45),
-    2.2 * sin(vUv.x * 38.0 - vUv.y * 18.0 + uTime * 0.35)
+    2.2 * uMotionScale * sin(vUv.y * 42.0 + vUv.x * 16.0 + uTime * uMotionScale * 0.45),
+    2.2 * uMotionScale * sin(vUv.x * 38.0 - vUv.y * 18.0 + uTime * uMotionScale * 0.35)
   ) * pixSize;
   vec2 sUv = clamp(vUv - swOff, vec2(0.0), vec2(1.0));
   vec4 pInfoRaw = texture(uPetalInfoTex, sUv);
@@ -651,6 +656,7 @@ uniform sampler2D uHaloTex;
 uniform float uFadeIn;
 uniform float uPhase;
 uniform float uTime;
+uniform float uMotionScale;
 out vec4 outBg;
 
 float hash2(vec2 p, float s) {
@@ -678,10 +684,10 @@ void main() {
   if (aura < 0.01 && fill < 0.01) discard;
 
   vec2 uv = vLocal + vec2(0.5, 0.65);
-  float dr = uTime * 0.12 + uPhase;
+  float dr = uTime * uMotionScale * 0.12 + uPhase;
   float n1 = fbm3(uv * 2.0 + dr * 0.15, 21.0);
   float n2 = fbm3(uv * 2.2 - dr * 0.12 + vec2(5.2, 1.3), 23.0);
-  float wave = 0.5 + 0.5 * cos(18.0 * n1 + 1.6 * n2 - 4.57 + uTime * 0.35);
+  float wave = 0.5 + 0.5 * cos(18.0 * n1 + 1.6 * n2 - 4.57 + uTime * uMotionScale * 0.35);
   float veil = smoothstep(0.45, 0.95, wave);
   float wisp = pow(0.5 + 0.5 * cos(32.0 * n2 - 9.14), 4.0);
   float strength = 0.92 * pow(max(aura, 0.0), 0.75) * (0.48 * veil + 0.45 * wisp + 0.08);
@@ -705,6 +711,7 @@ uniform float uSwayAngle;
 uniform float uFlowShift;
 uniform float uFadeIn;
 uniform float uTime;
+uniform float uMotionScale;
 uniform float uWeightScale;
 uniform vec2 uWorldHalf;
 
@@ -728,8 +735,8 @@ void main() {
     float lightMod = 1.0 - 0.75 * 0.5 + 0.75 * 1.3 * flow + aWave1.z;
     vRibFib = vec2(weight * lightMod * 1.15, 0.0);
   } else if (kf == 1) {
-    float rise = pow(0.5 + 0.5 * cos(TAU * (1.5 * share + bend) + 0.571 - uTime * 0.9), 6.0);
-    float sway = (5.0 / 740.0) * sin(TAU * (share + bend) + 1.714 + uTime * 0.8) * share * (1.0 - share) * 4.0;
+    float rise = pow(0.5 + 0.5 * cos(TAU * (1.5 * share + bend) + 0.571 - uTime * uMotionScale * 0.9), 6.0);
+    float sway = (5.0 / 740.0) * uMotionScale * sin(TAU * (share + bend) + 1.714 + uTime * uMotionScale * 0.8) * share * (1.0 - share) * 4.0;
     pos.x += sway;
     vRibFib = vec2(0.0, weight * (0.55 + 1.5 * rise) * 2.2);
   } else {
@@ -1082,6 +1089,7 @@ uniform ivec2 uGridSize;
 uniform float uNumChars;
 uniform int uBlankIdx;
 uniform float uTime;
+uniform float uMotionScale;
 uniform float uHueShift;
 
 out vec4 outFrag;
@@ -1148,7 +1156,7 @@ void main() {
 
   vec3 flowerGlow = shiftHue(texture(uGlowTex, vUv).rgb, uHueShift);
   float fadeIn = min(1.0, uTime / 1.4);
-  float pulse = (0.86 + 0.14 * sin(uTime * 1.4)) * fadeIn;
+  float pulse = (0.86 + 0.14 * uMotionScale * sin(uTime * uMotionScale * 1.4)) * fadeIn;
   vec3 mariamSample = texture(uMariamTex, vUv).rgb * pulse;
 
   float fgSum = 0.0;

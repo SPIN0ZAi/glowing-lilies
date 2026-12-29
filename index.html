@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Glowing Lilies &amp; Bouquets</title>
   <meta name="description" content="Create a glowing personalized bouquet, 143-language love rose, ASCII world, or animated photo surprise link to share." />
   <meta name="theme-color" content="#ff69aa" />
@@ -32,7 +32,7 @@
   <div id="ambient-bg" aria-hidden="true"></div>
 
   <!-- URL Generator (shown when landing at root with no ?name= / ?lib= / #p=) -->
-  <main id="generator" class="gate hidden" role="main" aria-labelledby="gen-title">
+  <main id="generator" class="gate hidden" aria-labelledby="gen-title">
     <div class="gate-card gen-card">
       <p class="gate-eyebrow" id="gen-eyebrow">13 Luminous 3D Themes · 734 ASCII Worlds · Photo Animator</p>
       <h1 id="gen-title" class="gate-title">
@@ -45,13 +45,13 @@
       <div class="gen-form">
         <!-- 3-Mode Studio Switcher -->
         <div id="gen-mode-tabs" class="mode-tabs" role="tablist" aria-label="Studio mode">
-          <button class="mode-tab is-active" type="button" role="tab" aria-selected="true" data-mode="scene">Bouquets (13)</button>
-          <button class="mode-tab" type="button" role="tab" aria-selected="false" data-mode="library">734 ASCII Worlds</button>
-          <button class="mode-tab" type="button" role="tab" aria-selected="false" data-mode="photo">Animate Photo</button>
+          <button id="tab-scene" class="mode-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-scene" tabindex="0" data-mode="scene">Bouquets (13)</button>
+          <button id="tab-library" class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-library" tabindex="-1" data-mode="library">734 ASCII Worlds</button>
+          <button id="tab-photo" class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-photo" tabindex="-1" data-mode="photo">Animate Photo</button>
         </div>
 
         <!-- PANEL 1: 13 3D Bouquets, Themes & 143-Lang Rose -->
-        <div id="panel-scene" class="scene-picker-section">
+        <div id="panel-scene" class="scene-picker-section" role="tabpanel" aria-labelledby="tab-scene">
           <div class="scene-picker-head">
             <span class="gen-colors-label">Scene &amp; Occasion</span>
             <span id="scene-active-sub" class="scene-active-sub">Stargazer lilies, peonies &amp; hearts</span>
@@ -60,20 +60,21 @@
           <div id="rose-style-row" class="photo-ctrl-group rose-style-row hidden">
             <span class="gen-colors-label">Rose Style</span>
             <div id="rose-style-pills" class="pill-row">
-              <button class="mini-pill-btn is-active" type="button" data-rstyle="stardust">Stardust</button>
-              <button class="mini-pill-btn" type="button" data-rstyle="smoke">Silk Smoke</button>
-              <button class="mini-pill-btn" type="button" data-rstyle="velvet">Velvet SSS</button>
+              <button class="mini-pill-btn is-active" type="button" data-rstyle="stardust" aria-pressed="true">Stardust</button>
+              <button class="mini-pill-btn" type="button" data-rstyle="smoke" aria-pressed="false">Silk Smoke</button>
+              <button class="mini-pill-btn" type="button" data-rstyle="velvet" aria-pressed="false">Velvet SSS</button>
             </div>
           </div>
         </div>
 
         <!-- PANEL 2: 734 ascii-magic-art Worlds -->
-        <div id="panel-library" class="scene-picker-section hidden">
+        <div id="panel-library" class="scene-picker-section hidden" role="tabpanel" aria-labelledby="tab-library">
           <div class="scene-picker-head">
             <span class="gen-colors-label">ASCII Magic (734)</span>
             <span id="lib-active-name" class="scene-active-sub">Aurora Curtains</span>
           </div>
           <div class="lib-controls">
+            <label class="sr-only" for="lib-search">Search 734 ASCII worlds</label>
             <input
               id="lib-search"
               class="gen-input gen-input-song"
@@ -81,7 +82,7 @@
               autocomplete="off"
               placeholder="Search 734 pieces (aurora, lotus, cake, galaxy…)"
             />
-            <button id="lib-style-btn" class="mini-pill-btn is-active" type="button" title="Toggle Neon Bloom vs Native Halftone">
+            <button id="lib-style-btn" class="mini-pill-btn is-active" type="button" aria-pressed="true" title="Toggle Neon Bloom vs Native Halftone">
               Neon Glow
             </button>
           </div>
@@ -90,7 +91,7 @@
         </div>
 
         <!-- PANEL 3: Drop / Paste Any Photo Luminous Animator -->
-        <div id="panel-photo" class="scene-picker-section hidden">
+        <div id="panel-photo" class="scene-picker-section hidden" role="tabpanel" aria-labelledby="tab-photo">
           <div class="scene-picker-head">
             <span class="gen-colors-label">Photo Luminous Engine</span>
             <span id="photo-status" class="scene-active-sub">Drop, upload, or Ctrl+V any picture</span>
@@ -105,29 +106,30 @@
           </div>
           <div class="photo-starters">
             <span class="gen-colors-label">Starters:</span>
-            <button class="starter-pill" type="button" data-sample="aurora">Aurora Borealis</button>
-            <button class="starter-pill" type="button" data-sample="nebula">Cosmic Lotus</button>
-            <button class="starter-pill" type="button" data-sample="moon">Neon Moon</button>
+            <button class="starter-pill" type="button" data-sample="aurora" aria-pressed="true">Aurora Borealis</button>
+            <button class="starter-pill" type="button" data-sample="nebula" aria-pressed="false">Cosmic Lotus</button>
+            <button class="starter-pill" type="button" data-sample="moon" aria-pressed="false">Neon Moon</button>
           </div>
           <div class="gen-row-split">
             <div class="photo-ctrl-group">
               <span class="gen-colors-label">Motion</span>
               <div id="photo-motion-pills" class="pill-row">
-                <button class="mini-pill-btn is-active" type="button" data-motion="bloom">Bloom</button>
-                <button class="mini-pill-btn" type="button" data-motion="aurora">Aurora</button>
-                <button class="mini-pill-btn" type="button" data-motion="ripple">Ripple</button>
-                <button class="mini-pill-btn" type="button" data-motion="parallax">2.5D</button>
+                <button class="mini-pill-btn is-active" type="button" data-motion="bloom" aria-pressed="true">Bloom</button>
+                <button class="mini-pill-btn" type="button" data-motion="aurora" aria-pressed="false">Aurora</button>
+                <button class="mini-pill-btn" type="button" data-motion="ripple" aria-pressed="false">Ripple</button>
+                <button class="mini-pill-btn" type="button" data-motion="parallax" aria-pressed="false">2.5D</button>
               </div>
             </div>
             <div class="photo-ctrl-group">
               <span class="gen-colors-label">Surface</span>
               <div id="photo-surface-pills" class="pill-row">
-                <button class="mini-pill-btn is-active" type="button" data-surface="glyphs">Glyphs</button>
-                <button class="mini-pill-btn" type="button" data-surface="stardust">Stardust</button>
-                <button class="mini-pill-btn" type="button" data-surface="neon">Neon Silk</button>
+                <button class="mini-pill-btn is-active" type="button" data-surface="glyphs" aria-pressed="true">Glyphs</button>
+                <button class="mini-pill-btn" type="button" data-surface="stardust" aria-pressed="false">Stardust</button>
+                <button class="mini-pill-btn" type="button" data-surface="neon" aria-pressed="false">Neon Silk</button>
               </div>
             </div>
           </div>
+          <label class="sr-only" for="photo-word-input">Optional glowing interior word</label>
           <input
             id="photo-word-input"
             class="gen-input gen-input-song"
@@ -176,15 +178,15 @@
           </div>
         </div>
 
-        <div class="gen-colors" role="radiogroup" aria-label="Color palette">
-          <span class="gen-colors-label">Colors</span>
-          <div class="gen-swatches" id="color-picker">
-            <button class="swatch swatch-auto is-active" type="button" data-theme="auto" aria-label="Scene Natural Colors" title="Scene Natural Colors"></button>
-            <button class="swatch" type="button" data-theme="rose" aria-label="Rose Pink" title="Rose Pink" style="--swatch:#ff69aa"></button>
-            <button class="swatch" type="button" data-theme="ruby" aria-label="Ruby Red" title="Ruby Red" style="--swatch:#ff4d6d"></button>
-            <button class="swatch" type="button" data-theme="gold" aria-label="Peach Gold" title="Peach Gold" style="--swatch:#ffaa5c"></button>
-            <button class="swatch" type="button" data-theme="lavender" aria-label="Moonlight Lavender" title="Moonlight Lavender" style="--swatch:#b57aff"></button>
-            <button class="swatch" type="button" data-theme="ice" aria-label="Crystal Ice Blue" title="Crystal Ice Blue" style="--swatch:#5cc8ff"></button>
+        <div class="gen-colors">
+          <span class="gen-colors-label" id="color-picker-label">Colors</span>
+          <div class="gen-swatches" id="color-picker" role="radiogroup" aria-labelledby="color-picker-label">
+            <button class="swatch swatch-auto is-active" type="button" role="radio" aria-checked="true" tabindex="0" data-theme="auto" aria-label="Scene Natural Colors" title="Scene Natural Colors"></button>
+            <button class="swatch" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme="rose" aria-label="Rose Pink" title="Rose Pink" style="--swatch:#ff69aa"></button>
+            <button class="swatch" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme="ruby" aria-label="Ruby Red" title="Ruby Red" style="--swatch:#ff4d6d"></button>
+            <button class="swatch" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme="gold" aria-label="Peach Gold" title="Peach Gold" style="--swatch:#ffaa5c"></button>
+            <button class="swatch" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme="lavender" aria-label="Moonlight Lavender" title="Moonlight Lavender" style="--swatch:#b57aff"></button>
+            <button class="swatch" type="button" role="radio" aria-checked="false" tabindex="-1" data-theme="ice" aria-label="Crystal Ice Blue" title="Crystal Ice Blue" style="--swatch:#5cc8ff"></button>
           </div>
         </div>
 
@@ -200,7 +202,7 @@
           />
         </div>
 
-        <p id="gen-hint" class="gen-hint" aria-live="polite"></p>
+        <p id="gen-hint" class="gen-hint"></p>
 
         <div class="gate-actions">
           <button id="btn-copy" class="btn btn-okay" type="button">
@@ -215,14 +217,14 @@
   </main>
 
   <!-- Themed Occasion / Question Gate -->
-  <main id="gate" class="gate hidden" role="dialog" aria-labelledby="gate-question">
+  <div id="gate" class="gate hidden" role="dialog" aria-modal="true" aria-labelledby="gate-question">
     <div class="gate-card">
       <div id="gate-emblem" class="gate-emblem" aria-hidden="true"></div>
       <p id="gate-eyebrow" class="gate-eyebrow">A very important &amp; scientific question</p>
       <h1 id="gate-question" class="gate-title">
         Wait&hellip; do you promise to smile if I show you something pretty?
       </h1>
-      <p id="gate-sub" class="gate-sub">
+      <p id="gate-sub" class="gate-sub" aria-live="polite">
         (By the way, you're not allowed to say no)
       </p>
       <div class="gate-actions">
@@ -234,7 +236,7 @@
         </button>
       </div>
     </div>
-  </main>
+  </div>
 
   <!-- Luminous 3D WebGL2 Stage + dynamic name background canvas -->
   <section id="stage" class="stage hidden" aria-label="Glowing 3D luminous stage">
@@ -276,6 +278,8 @@
       <div id="yt-host" class="yt-host" aria-hidden="true"></div>
     </div>
   </section>
+
+  <p id="a11y-live" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
 
   <footer class="credit-badge" dir="ltr" aria-label="Creator credit">
     <span class="credit-text">
