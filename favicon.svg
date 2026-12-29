@@ -1,0 +1,85 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Glowing lily">
+  <defs>
+    <radialGradient id="bg" cx="35%" cy="30%" r="90%">
+      <stop offset="0%" stop-color="#3a1024"/>
+      <stop offset="45%" stop-color="#16070f"/>
+      <stop offset="100%" stop-color="#040203"/>
+    </radialGradient>
+    <radialGradient id="petal" cx="50%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#fff0f7"/>
+      <stop offset="45%" stop-color="#ffb6d9"/>
+      <stop offset="100%" stop-color="#ff4f9a"/>
+    </radialGradient>
+    <radialGradient id="petal2" cx="50%" cy="35%" r="80%">
+      <stop offset="0%" stop-color="#ffe3f0"/>
+      <stop offset="55%" stop-color="#ff8fbe"/>
+      <stop offset="100%" stop-color="#e63d86"/>
+    </radialGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="2.8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="1.6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <ellipse cx="64" cy="84" rx="36" ry="16" fill="#ff69aa" opacity="0.16"/>
+  <g filter="url(#glow)" stroke-linecap="round">
+    <!-- stem -->
+    <path d="M64 102 C62 88, 60 76, 64 58" fill="none" stroke="#7fd7a5" stroke-width="2.6"/>
+    <path d="M62 82 C50 78, 44 72, 40 64" fill="none" stroke="#67c991" stroke-width="2.2"/>
+    <path d="M66 78 C78 74, 86 68, 90 60" fill="none" stroke="#67c991" stroke-width="2.2"/>
+    <!-- leaves -->
+    <path d="M52 78 C44 76, 38 70, 35 62 C44 63, 50 68, 54 76 Z" fill="#5fc28e" opacity="0.9"/>
+    <path d="M76 74 C84 72, 92 66, 96 58 C86 60, 79 66, 74 74 Z" fill="#5fc28e" opacity="0.9"/>
+    <!-- back petals -->
+    <g fill="url(#petal2)" opacity="0.95">
+      <ellipse cx="64" cy="34" rx="8.5" ry="22" transform="rotate(-18 64 56)"/>
+      <ellipse cx="64" cy="34" rx="8.5" ry="22" transform="rotate(18 64 56)"/>
+      <ellipse cx="64" cy="36" rx="9" ry="23" transform="rotate(58 64 56)"/>
+      <ellipse cx="64" cy="36" rx="9" ry="23" transform="rotate(-58 64 56)"/>
+    </g>
+    <!-- front petals -->
+    <g fill="url(#petal)">
+      <ellipse cx="64" cy="33" rx="10" ry="25"/>
+      <ellipse cx="64" cy="38" rx="10.5" ry="24" transform="rotate(90 64 56)"/>
+    </g>
+    <!-- petal details -->
+    <g stroke="#ff8fc0" stroke-width="1" fill="none" opacity="0.85">
+      <path d="M64 33 L64 56"/>
+      <path d="M58 36 C60 45, 60 50, 62 56"/>
+      <path d="M70 36 C68 45, 68 50, 66 56"/>
+    </g>
+    <!-- freckles -->
+    <g fill="#d83a78" opacity="0.75">
+      <circle cx="60" cy="45" r="0.8"/><circle cx="58.5" cy="49" r="0.7"/><circle cx="61" cy="52" r="0.6"/>
+      <circle cx="68" cy="45" r="0.8"/><circle cx="69.5" cy="49" r="0.7"/><circle cx="67" cy="52" r="0.6"/>
+    </g>
+    <!-- stamens -->
+    <g stroke="#ffd88a" stroke-width="1.2">
+      <path d="M64 56 C61 48, 58 43, 56 38"/>
+      <path d="M64 56 C63 47, 62 42, 61 36"/>
+      <path d="M64 56 C65 47, 66 42, 67 36"/>
+      <path d="M64 56 C67 48, 70 43, 72 38"/>
+    </g>
+    <g fill="#c86a3a" filter="url(#softGlow)">
+      <ellipse cx="56" cy="37.5" rx="1.4" ry="2.2"/>
+      <ellipse cx="61" cy="35.5" rx="1.4" ry="2.2"/>
+      <ellipse cx="67" cy="35.5" rx="1.4" ry="2.2"/>
+      <ellipse cx="72" cy="37.5" rx="1.4" ry="2.2"/>
+    </g>
+    <!-- center glow -->
+    <ellipse cx="64" cy="58" rx="5.5" ry="3.5" fill="#fff3b0" opacity="0.9"/>
+  </g>
+  <g fill="#ff9fc8" opacity="0.9">
+    <circle cx="22" cy="24" r="1.2"/><circle cx="104" cy="28" r="1"/><circle cx="98" cy="98" r="1.3"/><circle cx="28" cy="102" r="1"/>
+  </g>
+</svg>
