@@ -260,19 +260,26 @@
       <div class="hud-line hud-dim" id="hud-letters">letters 0</div>
     </div>
     <div id="music-dock" class="music-dock hidden" dir="ltr">
-      <button id="music-toggle" class="music-pill hidden" type="button" aria-label="Toggle music">
+      <button id="music-toggle" class="music-pill hidden" type="button" aria-label="Play music" aria-pressed="false" title="Toggle music (M) · Check device volume if muted">
         <span class="music-dot" aria-hidden="true"></span>
-        <span id="music-label">Playing</span>
+        <span class="music-eq" aria-hidden="true">
+          <span class="music-eq-bar"></span>
+          <span class="music-eq-bar"></span>
+          <span class="music-eq-bar"></span>
+        </span>
+        <span id="music-label" class="music-label">Playing</span>
+        <span class="music-key-hint" aria-hidden="true">M</span>
       </button>
       <div id="spotify-wrap" class="spotify-wrap hidden">
         <div class="spotify-bar">
-          <button id="spotify-toggle" class="spotify-toggle" type="button" aria-expanded="true" aria-label="Collapse or expand Spotify player">
+          <button id="spotify-toggle" class="spotify-toggle" type="button" aria-expanded="true" aria-label="Collapse or expand Spotify player" title="Toggle Spotify player (M)">
             <span class="music-dot" aria-hidden="true"></span>
             <span id="spotify-toggle-label">Spotify</span>
             <span class="spotify-arrow" aria-hidden="true">▾</span>
           </button>
           <a id="spotify-open" class="spotify-open" href="#" target="_blank" rel="noopener noreferrer" title="Open full song in Spotify">Full ↗</a>
         </div>
+        <div id="spotify-volume-hint" class="spotify-volume-hint">Tap play in player · check volume</div>
         <div id="spotify-host" class="spotify-host"></div>
       </div>
       <div id="yt-host" class="yt-host" aria-hidden="true"></div>

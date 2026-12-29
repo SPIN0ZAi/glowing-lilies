@@ -309,7 +309,12 @@
   let running = false;
   let resizeTimer = null;
   let ytIframe = null;
-  let musicPaused = false;
+  let musicState = "paused"; // "playing" | "paused" | "blocked"
+  let ytReadyForMessages = false;
+  let ytPlaybackCheckTimer = null;
+  let ytTrackTitle = "";
+  let ytConfirmedPlaying = false;
+  let ytUserPaused = false;
 
   const RECORD_LOOP_MS = 8000;
   let recorder = null;
@@ -1643,6 +1648,173 @@
     });
 
     const parsedSong = parseSongUrl(rawSong);
+
+    const isEditableTarget = (el) => {
+      if (!el || !(el instanceof HTMLElement)) return false;
+      const tag = el.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+      if (el.isContentEditable) return true;
+      return false;
+    };
+
+    const getMusicTitle = () => {
+      const t = (ytTrackTitle || "").trim();
+      if (musicState === "blocked") return "Tap to play music";
+      if (musicState === "paused") return t ? `Paused \u00b7 ${t}` : "Paused";
+      return t || "Playing";
+    };
+
+    const syncMusicToggleUI = () => {
+      if (!musicToggle) return;
+      musicLabel.textContent = getMusicTitle();
+      musicToggle.classList.toggle("is-paused", musicState === "paused");
+      musicToggle.classList.toggle("is-blocked", musicState === "blocked");
+      musicToggle.setAttribute("aria-pressed", String(musicState === "playing"));
+      musicToggle.title = musicState === "blocked"
+        ? "Tap to play music (M) · Check device volume if muted"
+        : "Toggle music (M) · Check device volume if muted";
+      const aria = musicState === "blocked"
+        ? "Tap to play music"
+        : (musicState === "paused"
+          ? `Play music${ytTrackTitle ? `: ${ytTrackTitle}` : ""}`
+          : `Pause music${ytTrackTitle ? `: ${ytTrackTitle}` : ""}`);
+      musicToggle.setAttribute("aria-label", aria);
+    };
+
+    const postToYouTube = (func, args = "") => {
+      if (!ytIframe || !ytIframe.contentWindow) return;
+      ytIframe.contentWindow.postMessage(JSON.stringify({
+        event: "command",
+        func,
+        args,
+      }), "*");
+    };
+
+    const requestYouTubePlay = () => {
+      // Unmute first to satisfy autoplay policies on user gesture, then play.
+      ytUserPaused = false;
+      postToYouTube("unMute");
+      postToYouTube("playVideo");
+      musicState = "playing";
+      syncMusicToggleUI();
+    };
+
+    const requestYouTubePause = () => {
+      ytUserPaused = true;
+      clearYtPlaybackCheck();
+      postToYouTube("pauseVideo");
+      musicState = "paused";
+      syncMusicToggleUI();
+    };
+
+    const toggleYouTubePlayback = () => {
+      if (!ytIframe) return;
+      if (musicState === "playing") {
+        requestYouTubePause();
+      } else {
+        // blocked or paused => attempt to play/unblock
+        requestYouTubePlay();
+      }
+    };
+
+    const markYouTubeBlocked = () => {
+      if (ytConfirmedPlaying || ytUserPaused) return;
+      musicState = "blocked";
+      syncMusicToggleUI();
+    };
+
+    const clearYtPlaybackCheck = () => {
+      if (ytPlaybackCheckTimer) {
+        clearTimeout(ytPlaybackCheckTimer);
+        ytPlaybackCheckTimer = null;
+      }
+    };
+
+    const scheduleYtPlaybackCheck = () => {
+      clearYtPlaybackCheck();
+      ytPlaybackCheckTimer = setTimeout(() => {
+        if (!ytConfirmedPlaying && !ytUserPaused) {
+          markYouTubeBlocked();
+        }
+      }, 2200);
+    };
+
+    const handleYouTubePlayerState = (state) => {
+      // -1 unstarted, 0 ended, 1 playing, 2 paused, 3 buffering, 5 cued
+      if (state === 1) {
+        ytConfirmedPlaying = true;
+        ytUserPaused = false;
+        clearYtPlaybackCheck();
+        musicState = "playing";
+        return;
+      }
+      if (state === 3) {
+        // buffering: keep waiting, don't mark blocked yet
+        return;
+      }
+      if (state === 0) {
+        // ended (loop should handle this) - nudge restart
+        ytConfirmedPlaying = false;
+        postToYouTube("playVideo");
+        return;
+      }
+      if (state === -1 || state === 5) {
+        if (!ytUserPaused) {
+          ytConfirmedPlaying = false;
+          markYouTubeBlocked();
+        }
+        return;
+      }
+      if (state === 2) {
+        if (ytUserPaused || ytConfirmedPlaying) {
+          musicState = "paused";
+        } else {
+          markYouTubeBlocked();
+        }
+      }
+    };
+
+    const handleYouTubeMessage = (event) => {
+      if (!ytIframe || event.source !== ytIframe.contentWindow) return;
+      const origin = String(event.origin || "");
+      const host = origin.replace(/^https?:\/\//, "").replace(/\/.*$/, "").toLowerCase();
+      if (!(host === "www.youtube.com" || host === "youtube.com" || host === "www.youtube-nocookie.com" || host === "youtube-nocookie.com" || host === "m.youtube.com")) {
+        return;
+      }
+      let data = event.data;
+      if (typeof data === "string") {
+        try { data = JSON.parse(data); } catch (_) { return; }
+      }
+      if (!data || typeof data !== "object") return;
+
+      if (data.event === "onReady") {
+        ytReadyForMessages = true;
+        try {
+          ytIframe.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*");
+        } catch (_) { /* ignore */ }
+        return;
+      }
+
+      if (data.event === "infoDelivery" && data.info && typeof data.info === "object") {
+        const info = data.info;
+        if (info.videoData && typeof info.videoData.title === "string" && info.videoData.title.trim()) {
+          ytTrackTitle = info.videoData.title.trim();
+        }
+        if (typeof info.playerState === "number") {
+          handleYouTubePlayerState(info.playerState);
+        }
+        syncMusicToggleUI();
+        return;
+      }
+
+      if (data.event === "onStateChange" && typeof data.info === "number") {
+        handleYouTubePlayerState(data.info);
+        syncMusicToggleUI();
+      }
+    };
+
+    window.addEventListener("message", handleYouTubeMessage);
+
     const startMusicOnGesture = () => {
       if (!parsedSong || ytIframe || spotifyHost.childElementCount > 0) return;
       musicDock.classList.remove("hidden");
@@ -1651,33 +1823,41 @@
         musicToggle.classList.remove("hidden");
         musicToggle.setAttribute("aria-pressed", "true");
         const iframe = document.createElement("iframe");
-        iframe.src = `https://www.youtube.com/embed/${parsedSong.id}?autoplay=1&playsinline=1&enablejsapi=1&loop=1&playlist=${parsedSong.id}&rel=0`;
+        const origin = (typeof window.location.origin === "string" && window.location.origin && window.location.origin !== "null")
+          ? `&origin=${encodeURIComponent(window.location.origin)}`
+          : "";
+        iframe.src = `https://www.youtube.com/embed/${parsedSong.id}?autoplay=1&playsinline=1&enablejsapi=1&loop=1&playlist=${parsedSong.id}&rel=0${origin}`;
         iframe.allow = "autoplay; encrypted-media; picture-in-picture";
         iframe.setAttribute("playsinline", "1");
-        iframe.title = "Background song";
+        iframe.title = "Song";
         ytHost.appendChild(iframe);
         ytIframe = iframe;
+        ytConfirmedPlaying = false;
+        ytUserPaused = false;
+        musicState = "playing"; // optimistic; playback check will correct if blocked
+        syncMusicToggleUI();
+
+        iframe.addEventListener("load", () => {
+          try {
+            iframe.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*");
+            iframe.contentWindow.postMessage('{"event":"listening"}', "*");
+          } catch (_) { /* ignore */ }
+          scheduleYtPlaybackCheck();
+        });
+
+        // Fallback in case load event behaves oddly
+        scheduleYtPlaybackCheck();
 
         musicToggle.addEventListener("click", () => {
-          if (!ytIframe || !ytIframe.contentWindow) return;
-          musicPaused = !musicPaused;
-          ytIframe.contentWindow.postMessage(
-            JSON.stringify({
-              event: "command",
-              func: musicPaused ? "pauseVideo" : "playVideo",
-              args: "",
-            }),
-            "*"
-          );
-          musicToggle.classList.toggle("is-paused", musicPaused);
-          musicToggle.setAttribute("aria-pressed", String(!musicPaused));
-          musicLabel.textContent = musicPaused ? "Paused" : "Playing";
-          announce(musicPaused ? "Music paused" : "Music playing");
+          toggleYouTubePlayback();
+          musicToggle.setAttribute("aria-pressed", String(musicState === "playing"));
+          announce(musicState === "playing" ? "Music playing" : "Music paused");
         });
       } else if (parsedSong.type === "spotify") {
         musicDock.classList.add("music-dock--spotify");
         spotifyWrap.classList.remove("hidden");
         spotifyOpen.href = parsedSong.share;
+        spotifyWrap.title = "Tap play in the Spotify player. Check your device volume if muted.";
 
         const iframe = document.createElement("iframe");
         iframe.src = `https://open.spotify.com/embed/${parsedSong.kind}/${parsedSong.id}?utm_source=generator&theme=0`;
@@ -1686,7 +1866,7 @@
         iframe.frameBorder = "0";
         iframe.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
         iframe.loading = "eager";
-        iframe.title = "Spotify song";
+        iframe.title = "Spotify player";
         spotifyHost.appendChild(iframe);
 
         const setCollapsed = (collapsed) => {
@@ -1721,6 +1901,21 @@
         }
       });
     }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.defaultPrevented) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key !== "m" && e.key !== "M") return;
+      if (isEditableTarget(document.activeElement)) return;
+      if (!stage.classList.contains("visible")) return;
+      if (!musicDock || musicDock.classList.contains("hidden")) return;
+      e.preventDefault();
+      if (parsedSong && parsedSong.type === "youtube") {
+        toggleYouTubePlayback();
+      } else if (parsedSong && parsedSong.type === "spotify") {
+        if (spotifyToggle) spotifyToggle.click();
+      }
+    });
 
     window.addEventListener("pagehide", () => {
       running = false;
