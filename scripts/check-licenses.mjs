@@ -144,13 +144,22 @@ function extractCodeDependencies(repoFiles) {
     // 3. Cargo.toml dependencies
     if (base === "Cargo.toml") {
       const txt = fs.readFileSync(full, "utf8");
-      const secMatch = txt.matchAll(/\[(?:dev-|build-)?dependencies\]([\s\S]*?)(?=\n\[|$)/g);
+      const secMatch = txt.matchAll(/\[(?:target\.[^\]]+\.)?(?:dev-|build-)?dependencies\]([\s\S]*?)(?=\n\[|$)/g);
       for (const m of secMatch) {
+        let bracketDepth = 0;
         for (const line of m[1].split(/\r?\n/)) {
           const clean = line.replace(/#.*/, "").trim();
           if (!clean) continue;
-          const k = clean.split("=")[0].trim();
-          if (k) found.push({ sourceFile: rel, kind: "cargo", identifier: k, matchKey: k });
+          if (bracketDepth === 0) {
+            const eqMatch = clean.match(/^([A-Za-z0-9_-]+)\s*=/);
+            if (eqMatch) {
+              found.push({ sourceFile: rel, kind: "cargo", identifier: eqMatch[1], matchKey: eqMatch[1] });
+            }
+          }
+          for (const ch of clean) {
+            if (ch === "[" || ch === "{") bracketDepth++;
+            else if ((ch === "]" || ch === "}") && bracketDepth > 0) bracketDepth--;
+          }
         }
       }
       continue;

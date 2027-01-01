@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Luminous Wallpaper</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #040203;
+    }
+    #wp-frame, #wp-video {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      border: 0;
+      display: block;
+      object-fit: cover;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <iframe id="wp-frame" title="Luminous Wallpaper Scene"></iframe>
+  <video id="wp-video" class="hidden" autoplay loop muted playsinline></video>
+
+  <script>
+    (() => {
+      "use strict";
+      const frame = document.getElementById("wp-frame");
+      const video = document.getElementById("wp-video");
+      let currentKey = "";
+      let isPaused = false;
+
+      function applyPausedState(paused) {
+        isPaused = !!paused;
+        if (!video.classList.contains("hidden")) {
+          if (isPaused) video.pause();
+          else video.play().catch(() => {});
+          return;
+        }
+        try {
+          const api = frame.contentWindow && frame.contentWindow.__LUMINOUS_WALLPAPER__;
+          if (api) {
+            if (isPaused) api.pause();
+            else api.resume();
+          }
+        } catch (_) {}
+      }
+
+      window.setWallpaperPaused = applyPausedState;
+
+      window.applyWallpaperConfig = (cfg) => {
+        if (!cfg) return;
+        const key = JSON.stringify([
+          cfg.sourceType, cfg.sceneId, cfg.name, cfg.palette,
+          cfg.message, cfg.roseStyle, cfg.libSlug, cfg.videoUrl,
+          cfg.fpsCap, cfg.quality
+        ]);
+        if (key === currentKey) {
+          applyPausedState(isPaused);
+          return;
+        }
+        currentKey = key;
+
+        if (cfg.sourceType === "video" && cfg.videoUrl) {
+          frame.classList.add("hidden");
+          frame.src = "about:blank";
+          video.classList.remove("hidden");
+          video.src = cfg.videoUrl;
+          if (!isPaused) video.play().catch(() => {});
+          return;
+        }
+
+        video.classList.add("hidden");
+        video.pause();
+        video.removeAttribute("src");
+        frame.classList.remove("hidden");
+
+        const q = new URLSearchParams();
+        q.set("wallpaper", "1");
+        q.set("name", cfg.name || "Sarah");
+        q.set("c", cfg.palette || "auto");
+        if (cfg.message) q.set("msg", cfg.message);
+        if (cfg.sourceType === "ascii" && cfg.libSlug) {
+          q.set("lib", cfg.libSlug);
+        } else {
+          q.set("v", cfg.sceneId || "lilies");
+          if (cfg.sceneId === "love-rose" && cfg.roseStyle) q.set("rstyle", cfg.roseStyle);
+        }
+        q.set("fps", String(cfg.fpsCap ?? 60));
+        q.set("q", String(cfg.quality ?? 1.0));
+        frame.src = `./scenes/index.html?${q.toString()}`;
+      };
+
+      frame.addEventListener("load", () => applyPausedState(isPaused));
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,464 @@
+(() => {
+  "use strict";
+
+  const tauri = window.__TAURI__;
+  const invoke = tauri?.core?.invoke;
+  const listen = tauri?.event?.listen;
+  const winMod = tauri?.window;
+
+  let desktopState = {
+    config: {
+      sourceType: "scene",
+      sceneId: "lilies",
+      name: "Sarah",
+      palette: "auto",
+      message: "",
+      roseStyle: "stardust",
+      libSlug: "",
+      videoPath: "",
+      videoUrl: "",
+      monitorMode: "primary",
+      monitorName: null,
+      fpsCap: 60,
+      quality: 1.0,
+      pauseFullscreen: true,
+      pauseBattery: true,
+      pauseLock: true,
+      pauseOcclusion: true,
+      autostart: false,
+    },
+    attached: false,
+    manuallyPaused: false,
+    occluded: false,
+    powerPaused: false,
+    appearance: {},
+    env: {},
+  };
+
+  let selectedPyScript = "";
+  let studioInputPath = "";
+
+  const $ = (id) => document.getElementById(id);
+
+  function buildSceneUrl(cfg, isPreview = true) {
+    const q = new URLSearchParams();
+    q.set(isPreview ? "preview" : "wallpaper", "1");
+    q.set("name", cfg.name || "Sarah");
+    q.set("c", cfg.palette || "auto");
+    if (cfg.message) q.set("msg", cfg.message);
+    if (cfg.sourceType === "ascii" && cfg.libSlug) {
+      q.set("lib", cfg.libSlug);
+    } else {
+      q.set("v", cfg.sceneId || "lilies");
+      if (cfg.sceneId === "love-rose" && cfg.roseStyle) q.set("rstyle", cfg.roseStyle);
+    }
+    if (isPreview) {
+      q.set("fps", "30");
+      q.set("q", "0.75");
+    } else {
+      q.set("fps", String(cfg.fpsCap ?? 60));
+      q.set("q", String(cfg.quality ?? 1.0));
+    }
+    return `./scenes/index.html?${q.toString()}`;
+  }
+
+  let hoverTimer = null;
+
+  function updatePreview(overrideSceneId = null, overrideLibSlug = null) {
+    const cfg = desktopState.config;
+    const effective = overrideSceneId || overrideLibSlug
+      ? {
+          ...cfg,
+          sourceType: overrideLibSlug ? "ascii" : "scene",
+          sceneId: overrideSceneId || cfg.sceneId,
+          libSlug: overrideLibSlug || cfg.libSlug,
+        }
+      : cfg;
+    const frame = $("preview-frame");
+    const vid = $("preview-video");
+    const lbl = $("preview-label");
+
+    $("rose-style-field").classList.toggle("hidden", effective.sourceType !== "scene" || effective.sceneId !== "love-rose");
+
+    if (effective.sourceType === "video" && effective.videoUrl) {
+      frame.classList.add("hidden");
+      frame.src = "about:blank";
+      vid.classList.remove("hidden");
+      if (vid.src !== effective.videoUrl) vid.src = effective.videoUrl;
+      lbl.textContent = effective.videoPath.split(/[/\\]/).pop() || "Video Wallpaper";
+    } else {
+      vid.classList.add("hidden");
+      vid.pause();
+      frame.classList.remove("hidden");
+      frame.src = buildSceneUrl(effective, true);
+      if (effective.sourceType === "ascii") {
+        lbl.textContent = `ASCII World · ${effective.libSlug || "aurora-curtains"}`;
+      } else {
+        const meta = window.ScenesData?.getSceneMeta?.(effective.sceneId);
+        lbl.textContent = meta ? meta.name : effective.sceneId;
+      }
+    }
+  }
+
+  function syncSidebarStatus() {
+    const dot = $("status-dot");
+    const text = $("status-text");
+    const pauseBtn = $("btn-pause-toggle");
+    const detachBtn = $("btn-detach");
+    const paused = desktopState.manuallyPaused || desktopState.occluded || desktopState.powerPaused;
+
+    dot.classList.remove("is-live", "is-paused");
+    if (!desktopState.attached) {
+      text.textContent = "Wallpaper Idle";
+      pauseBtn.disabled = true;
+      detachBtn.disabled = true;
+      pauseBtn.textContent = "Pause";
+    } else if (paused) {
+      dot.classList.add("is-paused");
+      text.textContent = desktopState.occluded
+        ? "Paused (Occluded)"
+        : desktopState.powerPaused
+          ? "Paused (Power/Lock)"
+          : "Paused";
+      pauseBtn.disabled = false;
+      detachBtn.disabled = false;
+      pauseBtn.textContent = desktopState.manuallyPaused ? "Resume" : "Pause";
+    } else {
+      dot.classList.add("is-live");
+      text.textContent = "Active Behind Icons";
+      pauseBtn.disabled = false;
+      detachBtn.disabled = false;
+      pauseBtn.textContent = "Pause";
+    }
+  }
+
+  function syncInputsFromState() {
+    const cfg = desktopState.config;
+    $("cfg-name").value = cfg.name || "";
+    $("cfg-message").value = cfg.message || "";
+    $("cfg-rose-style").value = cfg.roseStyle || "stardust";
+    document.querySelectorAll("#palette-swatches .swatch").forEach((b) => {
+      b.classList.toggle("is-active", b.dataset.palette === cfg.palette);
+    });
+    $("set-monitor-mode").value = cfg.monitorMode || "primary";
+    if (cfg.monitorName) $("set-monitor-name").value = cfg.monitorName;
+    $("set-fps").value = String(cfg.fpsCap ?? 60);
+    $("set-quality").value = String(cfg.quality ?? 1.0);
+    $("set-quality-val").textContent = `${Number(cfg.quality ?? 1.0).toFixed(2)}x`;
+    $("chk-fullscreen").checked = !!cfg.pauseFullscreen;
+    $("chk-battery").checked = !!cfg.pauseBattery;
+    $("chk-lock").checked = !!cfg.pauseLock;
+    $("chk-occlusion").checked = !!cfg.pauseOcclusion;
+    $("chk-autostart").checked = !!cfg.autostart;
+
+    if (desktopState.appearance?.highContrast || desktopState.appearance?.transparencyEnabled === false) {
+      document.body.classList.add("solid-fallback");
+    } else {
+      document.body.classList.remove("solid-fallback");
+    }
+
+    const env = desktopState.env || {};
+    $("studio-engine-status").textContent = env.studioEngineReady
+      ? `Sidecar ready (${env.gpuName || "CPU fallback"})`
+      : `Python ${env.pythonVersion || "not detected"} · Sidecar lands in Phase 2`;
+    $("sys-diag").textContent = [
+      `Win11 22H2+ Backdrop: ${desktopState.appearance?.isWindows1122h2OrGreater ? "Yes" : "Win10/Fallback"}`,
+      `DWM Transparency: ${desktopState.appearance?.transparencyEnabled ? "Acrylic Active" : "Solid Fallback"}`,
+      `Reduced Motion: ${desktopState.appearance?.reducedMotion ? "Enabled" : "Off"}`,
+      `Python: ${env.pythonPath || "Missing"} (${env.pythonVersion || "-"})`,
+      `FFmpeg: ${env.ffmpegPath || "Missing"}`,
+      `GPU: ${env.gpuName || "None detected"}`,
+    ].join("\n");
+    syncSidebarStatus();
+  }
+
+  function renderScenesGrid() {
+    const grid = $("scenes-grid");
+    const list = window.ScenesData?.SCENE_CATALOG || [];
+    grid.innerHTML = "";
+    for (const s of list) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "scene-card";
+      if (desktopState.config.sourceType === "scene" && desktopState.config.sceneId === s.id) {
+        btn.classList.add("is-active");
+      }
+      const rgb = s.neonGlow ? s.neonGlow.join(",") : "255,105,170";
+      btn.innerHTML = `
+        <div class="card-thumb" style="background:radial-gradient(circle at 50% 45%, rgba(${rgb},0.36), rgba(8,4,10,0.96))">
+          <span>${s.icon || "lily"}</span>
+        </div>
+        <div class="card-title">${s.name}</div>
+        <div class="card-meta">${s.eyebrow || "3D Procedural"}</div>
+      `;
+      btn.addEventListener("mouseenter", () => {
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(() => {
+          if (desktopState.config.sceneId !== s.id || desktopState.config.sourceType !== "scene") {
+            updatePreview(s.id, null);
+          }
+        }, 220);
+      });
+      btn.addEventListener("mouseleave", () => {
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(() => updatePreview(), 140);
+      });
+      btn.addEventListener("click", () => {
+        clearTimeout(hoverTimer);
+        desktopState.config.sourceType = "scene";
+        desktopState.config.sceneId = s.id;
+        renderScenesGrid();
+        updatePreview();
+      });
+      grid.appendChild(btn);
+    }
+  }
+
+  function renderAsciiGrid(filter = "") {
+    const grid = $("ascii-grid");
+    const pieces = (window.ASCII_MAGIC_CATALOG && window.ASCII_MAGIC_CATALOG.pieces) || [];
+    const term = filter.trim().toLowerCase();
+    const matches = pieces
+      .filter(([slug, title, , , , , , tags]) => {
+        if (slug === "ocean-sunset" || slug === "starry-ridge") return false;
+        if (!term) return true;
+        return title.toLowerCase().includes(term) || slug.includes(term) || (tags || "").toLowerCase().includes(term);
+      })
+      .slice(0, 60);
+
+    grid.innerHTML = "";
+    for (const [slug, title] of matches) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "scene-card";
+      if (desktopState.config.sourceType === "ascii" && desktopState.config.libSlug === slug) {
+        btn.classList.add("is-active");
+      }
+      btn.innerHTML = `
+        <div class="card-thumb"><span>[:: ${slug} ::]</span></div>
+        <div class="card-title">${title}</div>
+        <div class="card-meta">Offline MIT ASCII World</div>
+      `;
+      btn.addEventListener("mouseenter", () => {
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(() => updatePreview(null, slug), 240);
+      });
+      btn.addEventListener("mouseleave", () => {
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(() => updatePreview(), 140);
+      });
+      btn.addEventListener("click", () => {
+        clearTimeout(hoverTimer);
+        desktopState.config.sourceType = "ascii";
+        desktopState.config.libSlug = slug;
+        renderAsciiGrid($("ascii-search").value);
+        updatePreview();
+      });
+      grid.appendChild(btn);
+    }
+  }
+
+  async function populateMonitors() {
+    const sel = $("set-monitor-name");
+    sel.innerHTML = "";
+    if (!winMod?.availableMonitors) {
+      sel.innerHTML = `<option value="">Default Monitor</option>`;
+      return;
+    }
+    try {
+      const mons = await winMod.availableMonitors();
+      for (const m of mons) {
+        const opt = document.createElement("option");
+        opt.value = m.name || "";
+        opt.textContent = `${m.name || "Monitor"} (${m.size.width}x${m.size.height})`;
+        sel.appendChild(opt);
+      }
+    } catch {
+      sel.innerHTML = `<option value="">Primary Monitor</option>`;
+    }
+  }
+
+  function collectFormConfig() {
+    const c = desktopState.config;
+    c.name = $("cfg-name").value.trim() || "Sarah";
+    c.message = $("cfg-message").value.trim();
+    c.roseStyle = $("cfg-rose-style").value;
+    c.monitorMode = $("set-monitor-mode").value;
+    c.monitorName = $("set-monitor-name").value || null;
+    c.fpsCap = Number($("set-fps").value) || 0;
+    c.quality = Number($("set-quality").value) || 1.0;
+    c.pauseFullscreen = $("chk-fullscreen").checked;
+    c.pauseBattery = $("chk-battery").checked;
+    c.pauseLock = $("chk-lock").checked;
+    c.pauseOcclusion = $("chk-occlusion").checked;
+    c.autostart = $("chk-autostart").checked;
+    return c;
+  }
+
+  function bindEvents() {
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const view = btn.dataset.view;
+        document.querySelectorAll(".nav-btn").forEach((b) => {
+          b.classList.toggle("is-active", b === btn);
+          b.setAttribute("aria-selected", String(b === btn));
+        });
+        document.querySelectorAll(".view-panel").forEach((p) => {
+          p.classList.toggle("hidden", p.id !== `view-${view}`);
+        });
+      });
+    });
+
+    document.querySelectorAll(".subtab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const key = tab.dataset.sourceTab;
+        document.querySelectorAll(".subtab").forEach((t) => t.classList.toggle("is-active", t === tab));
+        ["scenes", "ascii", "video", "python"].forEach((p) => {
+          $(`pane-${p}`).classList.toggle("hidden", p !== key);
+        });
+      });
+    });
+
+    document.querySelectorAll("#palette-swatches .swatch").forEach((sw) => {
+      sw.addEventListener("click", () => {
+        desktopState.config.palette = sw.dataset.palette;
+        syncInputsFromState();
+        updatePreview();
+      });
+    });
+
+    ["cfg-name", "cfg-message", "cfg-rose-style"].forEach((id) => {
+      $(id).addEventListener("change", () => {
+        collectFormConfig();
+        updatePreview();
+      });
+    });
+
+    $("ascii-search").addEventListener("input", (e) => renderAsciiGrid(e.target.value));
+    $("set-quality").addEventListener("input", (e) => {
+      $("set-quality-val").textContent = `${Number(e.target.value).toFixed(2)}x`;
+    });
+
+    $("btn-apply-wallpaper").addEventListener("click", async () => {
+      const cfg = collectFormConfig();
+      if (invoke) {
+        desktopState = await invoke("apply_wallpaper", { config: cfg });
+        syncInputsFromState();
+      }
+    });
+
+    $("btn-save-settings").addEventListener("click", async () => {
+      const cfg = collectFormConfig();
+      if (invoke) {
+        desktopState = await invoke("save_settings", { config: cfg });
+        syncInputsFromState();
+      }
+    });
+
+    $("btn-pause-toggle").addEventListener("click", async () => {
+      if (invoke) {
+        desktopState.manuallyPaused = await invoke("toggle_pause", { paused: null });
+        syncSidebarStatus();
+      }
+    });
+
+    const handleDetach = async () => {
+      if (invoke) {
+        desktopState = await invoke("detach_wallpaper_cmd");
+        syncInputsFromState();
+      }
+    };
+    $("btn-detach").addEventListener("click", handleDetach);
+    $("btn-reset-desktop").addEventListener("click", handleDetach);
+
+    $("btn-browse-video").addEventListener("click", async () => {
+      if (!invoke) return;
+      const res = await invoke("pick_media_file");
+      if (!res) return;
+      const [filePath, url] = res;
+      desktopState.config.sourceType = "video";
+      desktopState.config.videoPath = filePath;
+      desktopState.config.videoUrl = url;
+      $("selected-video-path").textContent = filePath;
+      updatePreview();
+    });
+
+    $("btn-browse-py").addEventListener("click", async () => {
+      if (!invoke) return;
+      const p = await invoke("pick_python_script");
+      if (!p) return;
+      selectedPyScript = p;
+      $("btn-run-py").disabled = false;
+      $("py-log").textContent = `Selected: ${p}\nClick "Render MP4 Loop" to execute with --video.`;
+    });
+
+    $("btn-run-py").addEventListener("click", async () => {
+      if (!invoke || !selectedPyScript) return;
+      $("py-log").textContent = `Starting python-engine/run.py on ${selectedPyScript}...\n`;
+      await invoke("run_python_script_video", { scriptPath: selectedPyScript });
+    });
+
+    $("studio-pick-input").addEventListener("click", async () => {
+      if (!invoke) return;
+      const res = await invoke("pick_media_file");
+      if (!res) return;
+      studioInputPath = res[0];
+      $("studio-input-label").textContent = studioInputPath;
+    });
+
+    $("btn-studio-render").addEventListener("click", () => {
+      if (!desktopState.env?.studioEngineReady) {
+        $("studio-engine-status").textContent =
+          "Python ASCII 3D Studio sidecar (engine/) is scheduled for Phase 2 PR. Your settings here are saved.";
+      }
+    });
+  }
+
+  async function init() {
+    bindEvents();
+    await populateMonitors();
+    if (invoke) {
+      desktopState = await invoke("get_desktop_state");
+    }
+    if (listen) {
+      await listen("desktop://pause-changed", (ev) => {
+        if (desktopState.env) {
+          invoke("get_desktop_state").then((st) => {
+            desktopState = st;
+            syncSidebarStatus();
+          });
+        }
+        void ev;
+      });
+      await listen("desktop://config-updated", (ev) => {
+        if (ev.payload) {
+          desktopState.config = ev.payload;
+          syncInputsFromState();
+          renderScenesGrid();
+          updatePreview();
+        }
+      });
+      await listen("desktop://python-task", async (ev) => {
+        const p = ev.payload;
+        if (!p) return;
+        const box = $("py-log");
+        box.textContent += `${p.message}\n`;
+        box.scrollTop = box.scrollHeight;
+        if (p.done && p.ok && p.outputPath && invoke) {
+          const url = await invoke("register_media_file", { path: p.outputPath });
+          desktopState.config.sourceType = "video";
+          desktopState.config.videoPath = p.outputPath;
+          desktopState.config.videoUrl = url;
+          $("selected-video-path").textContent = p.outputPath;
+          updatePreview();
+        }
+      });
+    }
+    syncInputsFromState();
+    renderScenesGrid();
+    renderAsciiGrid("");
+    updatePreview();
+  }
+
+  window.addEventListener("DOMContentLoaded", init);
+})();

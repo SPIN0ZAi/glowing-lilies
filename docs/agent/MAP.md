@@ -20,7 +20,17 @@ Web stack: Vanilla JS + WebGL2 (`#version 300 es`), zero build step for browser 
 ## Specialized WebGL2 Engines
 - `love-rose.js`: `window.LoveRoseGL` (`createLoveRoseSimulation`, `ROSE_STYLE_ORDER`, `ROSE_STYLE_LABELS`, `_shared`) — 143-language calligraphy rose (`stardust`, `smoke`, `velvet`) with Arabic + Latin weighted phrases and serrated leaf PBR atlas.
 - `ascii-catalog.js`: `window.ASCII_MAGIC_CATALOG` — indexed catalog of 734 pieces from `ascii-magic-art@1.1.0` (MIT; contains 2 Unsplash-exception slugs: `ocean-sunset`, `starry-ridge`).
-- `ascii-library-gl.js`: `window.AsciiLibraryGL` (`createAsciiLibrarySimulation`, `loadPiece`) — dynamic CDN ESM loader (`cdn.jsdelivr.net`, `unpkg.com`) + WebGL2 neon/halftone renderer. Needs vendoring in Phase 1 for offline desktop use.
+- `ascii-library-gl.js`: `window.AsciiLibraryGL` (`createAsciiLibrarySimulation`, `loadPiece`) — local-first vendored (`vendor/ascii-magic-art/`) + CDN fallback loader + WebGL2 neon/halftone renderer.
+- `vendor/ascii-magic-art/`: Offline vendored MIT modules (`732` pieces, `runtime/*`, `LICENSE`, `NOTICE`; excludes Unsplash `ocean-sunset.js` & `starry-ridge.js`).
+
+## Desktop Wallpaper Shell (`apps/desktop/`, Tauri 2 + `tauri-plugin-wallpaper`)
+- `apps/desktop/src-tauri/src/lib.rs`: Tauri setup, system tray (`Pause / Resume`, `Next Scene`, `Open Gallery`, `Quit`), per-monitor & span attach, `occlusion`/`shell-restarted`/`lost` recovery, clean detach/reset on exit, `--smoke-test` telemetry hook.
+- `apps/desktop/src-tauri/src/backdrop.rs`: Windows DWM Acrylic/Mica dark glass + Win10 `SetWindowCompositionAttribute` fallback + high-contrast & reduced-motion detection (adapted from `SPIN0ZAi/nup-extractor`).
+- `apps/desktop/src-tauri/src/power_monitor.rs`: Battery saver (`GetSystemPowerStatus`), fullscreen app focus detector, lock-screen detection, HKCU Run autostart toggle (OFF by default).
+- `apps/desktop/src-tauri/src/media_server.rs`: Local HTTP/1.1 `Range` media server for offline looping MP4/WebM & Studio renders.
+- `apps/desktop/src-tauri/src/python_runner.rs`: Environment probe + async `python-engine/run.py --video <out.mp4>` runner.
+- `apps/desktop/src/{index.html,styles.css,main.js,wallpaper.html}`: Dark glass sidebar shell (Gallery, Studio, Settings), live hover preview, offline desktop wallpaper bridge.
+- `scripts/build-desktop-web.mjs`: Stages release-compliant MIT web scenes + desktop shell into `apps/desktop/dist/` (strips online Google Fonts links for offline execution).
 - `photo-engine-gl.js`: `window.PhotoEngineGL` (`generateSampleCanvas`, `loadImageFromBlobOrUrl`, `encodeCompactShareDataUrl`, `analyzePhotoFeatures`, `createPhotoSimulation`) — photo-to-ASCII/stardust WebGL2 visual reference (`bloom`, `aurora`, `ripple`, `parallax`).
 
 ## Koinox Ports (`koinox/`)

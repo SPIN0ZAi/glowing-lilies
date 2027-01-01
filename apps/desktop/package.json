@@ -1,0 +1,18 @@
+{
+  "name": "luminous-studio-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Luminous Studio — Tauri 2 Windows live wallpaper & ASCII 3D studio shell",
+  "license": "MIT",
+  "scripts": {
+    "build-web": "node ../../scripts/build-desktop-web.mjs",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "tauri-plugin-wallpaper": "^5.0.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}
