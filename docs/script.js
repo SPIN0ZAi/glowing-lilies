@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const LIVE_BASE = "https://glowing-lilies.vercel.app/";
+  const LIVE_BASE = "https://luminous-blooms.vercel.app/";
 
   const ROSE_VIEWS = {
     velvet: {

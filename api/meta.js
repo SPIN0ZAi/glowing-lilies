@@ -1,6 +1,6 @@
 export const config = { runtime: "edge" };
 
-const SITE = "https://glowing-lilies.vercel.app";
+const SITE = "https://luminous-blooms.vercel.app";
 const DEFAULT_IMAGE = `${SITE}/og-default.png`;
 const DEFAULT_TITLE = "Glowing Lilies & Bouquets";
 const DEFAULT_DESC = "Create a glowing personalized bouquet, 143-language love rose, ASCII world, or animated photo surprise link to share.";

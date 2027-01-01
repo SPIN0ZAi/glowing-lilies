@@ -1,4 +1,4 @@
-﻿export const config = { runtime: "edge" };
+export const config = { runtime: "edge" };
 
 const SCENES = {
   "lilies": { name: "Glowing Lilies", subtitle: "Stargazer lilies, peonies & hearts", icon: "lily", glow: ["#ff69aa", "#ffb6d9", "#ffd6e8"], bg: ["#3a1024", "#16070f", "#040203"] },
@@ -155,7 +155,7 @@ function renderCard({ title, subtitle, eyebrow, icon, glow, bg, name }) {
 
   <g>
     <rect x="90" y="470" rx="28" ry="28" width="360" height="56" fill="#2a0d1b" fill-opacity="0.72" stroke="${esc(glow[0])}" stroke-opacity="0.7"/>
-    <text x="118" y="506" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#ffd9ea">glowing-lilies.vercel.app</text>
+    <text x="118" y="506" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#ffd9ea">luminous-blooms.vercel.app</text>
   </g>
 
   <rect x="18" y="18" width="1164" height="594" rx="28" fill="none" stroke="${esc(glow[0])}" stroke-opacity="0.35" stroke-width="2"/>

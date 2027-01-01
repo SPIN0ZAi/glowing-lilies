@@ -7,7 +7,7 @@
 *Send someone a personalized, glowing interactive flower experience with their name (English or **Arabic RTL**), custom question gate, color palette, and YouTube or Spotify soundtrack — all from a single shareable link.*
 
 <p>
-  <a href="https://glowing-lilies.vercel.app/"><img src="https://img.shields.io/badge/Live_App-glowing--lilies.vercel.app-ff69aa?style=for-the-badge&logo=vercel&logoColor=white" alt="Live App" /></a>
+  <a href="https://luminous-blooms.vercel.app/"><img src="https://img.shields.io/badge/Live_App-glowing--lilies.vercel.app-ff69aa?style=for-the-badge&logo=vercel&logoColor=white" alt="Live App" /></a>
   <a href="https://spin0zai.github.io/glowing-lilies/"><img src="https://img.shields.io/badge/Showcase-GitHub_Pages-b57aff?style=for-the-badge&logo=githubpages&logoColor=white" alt="GitHub Pages Showcase" /></a>
   <a href="https://github.com/SPIN0ZAi/glowing-lilies/issues"><img src="https://img.shields.io/github/issues/SPIN0ZAi/glowing-lilies?style=for-the-badge&color=ff4d6d" alt="Issues" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-5cc8ff?style=for-the-badge" alt="MIT License" /></a>
@@ -26,7 +26,7 @@
 
 <br />
 
-[**🚀 Launch Studio**](https://glowing-lilies.vercel.app/) · [**✨ Explore Showcase Page**](https://spin0zai.github.io/glowing-lilies/) · [**🌹 Try 143-Lang Rose**](https://glowing-lilies.vercel.app/?name=Sarah&v=love-rose&rstyle=velvet) · [**🌌 Browse 734 ASCII Worlds**](https://glowing-lilies.vercel.app/?name=Sarah&lib=aurora-curtains) · [**🐞 Report Issue**](https://github.com/SPIN0ZAi/glowing-lilies/issues)
+[**🚀 Launch Studio**](https://luminous-blooms.vercel.app/) · [**✨ Explore Showcase Page**](https://spin0zai.github.io/glowing-lilies/) · [**🌹 Try 143-Lang Rose**](https://luminous-blooms.vercel.app/?name=Sarah&v=love-rose&rstyle=velvet) · [**🌌 Browse 734 ASCII Worlds**](https://luminous-blooms.vercel.app/?name=Sarah&lib=aurora-curtains) · [**🐞 Report Issue**](https://github.com/SPIN0ZAi/glowing-lilies/issues)
 
 </div>
 
@@ -55,19 +55,19 @@ Choose from **3 live-switchable shader styles** (`?rstyle=stardust | smoke | vel
       <img src="docs/assets/rose-stardust.webp" alt="143-Lang Rose — Stardust Style" />
       <br /><strong>A · Stardust</strong><br />
       <sub>Emerald-aqua veined sprays, champagne-pink stardust arc &amp; diamond stars</sub><br />
-      <a href="https://glowing-lilies.vercel.app/?name=Mariam&v=love-rose">Try Live →</a>
+      <a href="https://luminous-blooms.vercel.app/?name=Mariam&v=love-rose">Try Live →</a>
     </td>
     <td align="center" width="33%">
       <img src="docs/assets/rose-smoke.webp" alt="143-Lang Rose — Silk Smoke Style" />
       <br /><strong>B · Silk Smoke</strong><br />
       <sub>Warped FBM silk smoke plumes, caustic waves &amp; chartreuse-mint veins</sub><br />
-      <a href="https://glowing-lilies.vercel.app/?name=Mariam&v=love-rose&rstyle=smoke">Try Live →</a>
+      <a href="https://luminous-blooms.vercel.app/?name=Mariam&v=love-rose&rstyle=smoke">Try Live →</a>
     </td>
     <td align="center" width="33%">
       <img src="docs/assets/rose-velvet.webp" alt="143-Lang Rose — Velvet SSS Style" />
       <br /><strong>C · Velvet SSS</strong><br />
       <sub>Two-sided subsurface scattering, deep emerald foliage &amp; drifting fireflies</sub><br />
-      <a href="https://glowing-lilies.vercel.app/?name=Mariam&v=love-rose&rstyle=velvet">Try Live →</a>
+      <a href="https://luminous-blooms.vercel.app/?name=Mariam&v=love-rose&rstyle=velvet">Try Live →</a>
     </td>
   </tr>
   <tr>
@@ -196,7 +196,7 @@ Every theme comes with its own procedural geometry, ribbon/particle ornaments, b
 
 ## 🔗 URL Parameter Reference
 
-Build links through the [Studio UI](https://glowing-lilies.vercel.app/) or compose them directly:
+Build links through the [Studio UI](https://luminous-blooms.vercel.app/) or compose them directly:
 
 | Parameter | Alias | Example | Description |
 | --- | --- | --- | --- |
@@ -217,12 +217,12 @@ Build links through the [Studio UI](https://glowing-lilies.vercel.app/) or compo
 ### Quick Example Links
 
 ```text
-https://glowing-lilies.vercel.app/?name=Sarah
-https://glowing-lilies.vercel.app/?name=مريم&v=grand-bouquet&c=rose
-https://glowing-lilies.vercel.app/?name=Sarah&v=love-rose&rstyle=velvet
-https://glowing-lilies.vercel.app/?name=Nour&v=sunflowers&c=gold
-https://glowing-lilies.vercel.app/?name=Sarah&lib=aurora-curtains&style=glow
-https://glowing-lilies.vercel.app/?name=Sarah&sample=aurora&mot=aurora&surf=glyphs
+https://luminous-blooms.vercel.app/?name=Sarah
+https://luminous-blooms.vercel.app/?name=مريم&v=grand-bouquet&c=rose
+https://luminous-blooms.vercel.app/?name=Sarah&v=love-rose&rstyle=velvet
+https://luminous-blooms.vercel.app/?name=Nour&v=sunflowers&c=gold
+https://luminous-blooms.vercel.app/?name=Sarah&lib=aurora-curtains&style=glow
+https://luminous-blooms.vercel.app/?name=Sarah&sample=aurora&mot=aurora&surf=glyphs
 ```
 
 ---

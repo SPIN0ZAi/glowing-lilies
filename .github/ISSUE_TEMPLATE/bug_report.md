@@ -10,7 +10,7 @@ assignees: ""
 A concise description of what went wrong.
 
 ## Reproduction URL / Parameters
-Example: `https://glowing-lilies.vercel.app/?name=Sarah&v=love-rose&rstyle=velvet`
+Example: `https://luminous-blooms.vercel.app/?name=Sarah&v=love-rose&rstyle=velvet`
 
 ## Expected vs. Actual Behavior
 - **Expected:**
