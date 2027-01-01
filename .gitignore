@@ -1,8 +1,11 @@
-# Build output (minified bundle)
+# Build output (minified / staged bundles)
 dist/
+apps/desktop/dist/
+apps/desktop/src-tauri/target/
 
-# Local tooling / dependencies
+# Local tooling / dependencies / Python venvs
 node_modules/
+.venv/
 .vercel/
 .env
 .env.*

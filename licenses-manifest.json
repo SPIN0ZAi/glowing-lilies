@@ -93,6 +93,15 @@
       "releaseEligible": false
     },
     {
+      "pattern": "apps/desktop/**",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026 Soulaimane Ben Louaret",
+      "source": "SPIN0ZAi/glowing-lilies",
+      "noticeSection": "6. Desktop Shell & Dependencies",
+      "releaseEligible": false,
+      "notes": "Tauri 2 Windows wallpaper & studio desktop app; embeds desktop/dist staged from MIT web files."
+    },
+    {
       "pattern": "index.html",
       "license": "MIT",
       "copyright": "Copyright (c) 2026 Soulaimane Ben Louaret",
@@ -233,6 +242,15 @@
       "source": "SPIN0ZAi/glowing-lilies",
       "noticeSection": "3. ASCII Magic Art",
       "releaseEligible": true
+    },
+    {
+      "pattern": "vendor/ascii-magic-art/**",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026 ASCII Magic (ascii-magic.com)",
+      "source": "https://github.com/kailashsr38/ascii-magic-art",
+      "noticeSection": "3. ASCII Magic Art",
+      "releaseEligible": true,
+      "notes": "Vendored runtime & 732 MIT piece modules for offline desktop support; ocean-sunset.js & starry-ridge.js omitted."
     },
     {
       "pattern": "api/**",
@@ -484,6 +502,60 @@
       "matchHostOrPkg": "github.com",
       "license": "External-Docs-Link",
       "noticeSection": "Luminous Studio / Glowing Lilies & Bouquets"
+    },
+    {
+      "id": "npm-tauri-apps-api",
+      "matchHostOrPkg": "@tauri-apps/api",
+      "license": "MIT",
+      "noticeSection": "6. Desktop Shell & Dependencies"
+    },
+    {
+      "id": "npm-tauri-apps-cli",
+      "matchHostOrPkg": "@tauri-apps/cli",
+      "license": "MIT",
+      "noticeSection": "6. Desktop Shell & Dependencies"
+    },
+    {
+      "id": "tauri-plugin-wallpaper",
+      "matchHostOrPkg": "tauri-plugin-wallpaper",
+      "license": "MIT",
+      "noticeSection": "6. Desktop Shell & Dependencies"
+    },
+    {
+      "id": "cargo-tauri",
+      "matchHostOrPkg": "tauri",
+      "license": "MIT",
+      "noticeSection": "6. Desktop Shell & Dependencies"
+    },
+    {
+      "id": "cargo-tauri-build",
+      "matchHostOrPkg": "tauri-build",
+      "license": "MIT",
+      "noticeSection": "6. Desktop Shell & Dependencies"
+    },
+    {
+      "id": "cargo-serde",
+      "matchHostOrPkg": "serde",
+      "license": "MIT",
+      "noticeSection": "6. Desktop Shell & Dependencies"
+    },
+    {
+      "id": "cargo-serde-json",
+      "matchHostOrPkg": "serde_json",
+      "license": "MIT",
+      "noticeSection": "6. Desktop Shell & Dependencies"
+    },
+    {
+      "id": "cargo-rfd",
+      "matchHostOrPkg": "rfd",
+      "license": "MIT",
+      "noticeSection": "6. Desktop Shell & Dependencies"
+    },
+    {
+      "id": "cargo-windows",
+      "matchHostOrPkg": "windows",
+      "license": "MIT",
+      "noticeSection": "6. Desktop Shell & Dependencies"
     }
   ]
 }

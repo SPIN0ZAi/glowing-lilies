@@ -48,7 +48,7 @@ Copyright (c) 2026 koinoxlovesentropy (https://github.com/koinoxlovesentropy)
 
 ## 3. ASCII Magic Art (`ascii-magic-art@1.1.0`) — MIT (Unsplash Pieces Excluded in Releases)
 
-Used via metadata index (`ascii-catalog.js`) and on-demand CDN ESM loader (`ascii-library-gl.js`, to be vendored locally in Phase 1).
+Used via metadata index (`ascii-catalog.js`), vendored local MIT modules (`vendor/ascii-magic-art/`), and loader (`ascii-library-gl.js`, offline local first with CDN fallback).
 
 - **Upstream Repository:** [`kailashsr38/ascii-magic-art`](https://github.com/kailashsr38/ascii-magic-art) (`v1.1.0`)
 - **Primary License:** MIT License (`Copyright (c) 2026 ASCII Magic (ascii-magic.com)`)
@@ -78,7 +78,21 @@ Used via metadata index (`ascii-catalog.js`) and on-demand CDN ESM loader (`asci
 
 ---
 
-## 6. Approved Reuse Registry (Phases 1–4 — Checked Upstream, Re-Verify Before Adding)
+## 6. Desktop Shell & Dependencies (`apps/desktop/`)
+
+`apps/desktop/` is built on Tauri 2 (MIT / Apache-2.0) and uses the following permissively licensed packages, reusing backdrop/tray UI patterns from [`SPIN0ZAi/nup-extractor`](https://github.com/SPIN0ZAi/nup-extractor) (MIT):
+
+| Crate / Package | License | Upstream |
+| --- | --- | --- |
+| `tauri`, `tauri-build`, `@tauri-apps/api`, `@tauri-apps/cli` | `MIT OR Apache-2.0` | `tauri-apps/tauri` |
+| `tauri-plugin-wallpaper` | `MIT` | `meslzy/tauri-plugin-wallpaper` |
+| `serde`, `serde_json` | `MIT OR Apache-2.0` | `serde-rs/serde` |
+| `rfd` | `MIT` | `PolyMeilex/rfd` |
+| `windows` | `MIT OR Apache-2.0` | `microsoft/windows-rs` |
+
+---
+
+## 7. Approved Reuse Registry (Phases 2–4 — Checked Upstream, Re-Verify Before Adding)
 
 | Component / Repo | Verified License | Integration Rule |
 | --- | --- | --- |

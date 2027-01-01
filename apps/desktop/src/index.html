@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luminous Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navigation">
+      <div>
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">*</div>
+          <div>
+            <div class="brand-title">Luminous Studio</div>
+            <div class="brand-sub">Live Wallpaper &amp; 3D</div>
+          </div>
+        </div>
+        <nav class="nav-list" role="tablist" aria-orientation="vertical">
+          <button id="nav-gallery" class="nav-btn is-active" type="button" role="tab" aria-selected="true" data-view="gallery">Gallery</button>
+          <button id="nav-studio" class="nav-btn" type="button" role="tab" aria-selected="false" data-view="studio">Studio</button>
+          <button id="nav-settings" class="nav-btn" type="button" role="tab" aria-selected="false" data-view="settings">Settings</button>
+        </nav>
+      </div>
+
+      <div class="sidebar-status">
+        <div class="status-row">
+          <span id="status-dot" class="dot" aria-hidden="true"></span>
+          <span id="status-text">Wallpaper Idle</span>
+        </div>
+        <div class="sidebar-actions">
+          <button id="btn-pause-toggle" class="btn-ghost" type="button" disabled>Pause</button>
+          <button id="btn-detach" class="btn-ghost" type="button" disabled>Detach</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <!-- GALLERY VIEW -->
+      <section id="view-gallery" class="view-panel" aria-label="Wallpaper Gallery">
+        <div class="hero-preview">
+          <div class="preview-stage">
+            <iframe id="preview-frame" title="Live Scene Preview"></iframe>
+            <video id="preview-video" class="hidden" autoplay loop muted playsinline></video>
+            <div id="preview-label" class="preview-label">Classic Glowing Lilies</div>
+          </div>
+          <div class="hero-controls">
+            <div class="ctrl-grid">
+              <div class="field">
+                <label for="cfg-name">Display Name (English / Arabic)</label>
+                <input id="cfg-name" class="input" type="text" maxlength="36" placeholder="e.g. Sarah or مريم" />
+              </div>
+              <div class="field">
+                <label>Color Theme</label>
+                <div id="palette-swatches" class="palette-row" role="radiogroup" aria-label="Color palette">
+                  <button class="swatch is-active" type="button" data-palette="auto" style="background:linear-gradient(135deg,#ff69aa,#7b3fe4)" title="Auto"></button>
+                  <button class="swatch" type="button" data-palette="rose" style="background:#ff69aa" title="Rose"></button>
+                  <button class="swatch" type="button" data-palette="ruby" style="background:#ff4d6d" title="Ruby"></button>
+                  <button class="swatch" type="button" data-palette="gold" style="background:#ffaa5c" title="Amber Gold"></button>
+                  <button class="swatch" type="button" data-palette="lavender" style="background:#b57aff" title="Lavender"></button>
+                  <button class="swatch" type="button" data-palette="ice" style="background:#5cc8ff" title="Ice Cyan"></button>
+                </div>
+              </div>
+              <div id="rose-style-field" class="field hidden">
+                <label for="cfg-rose-style">143-Lang Rose Style</label>
+                <select id="cfg-rose-style" class="select">
+                  <option value="stardust">Stardust Silk</option>
+                  <option value="smoke">Luminous Smoke</option>
+                  <option value="velvet">Velvet SSS</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="cfg-message">Caption / Message Note</label>
+                <input id="cfg-message" class="input" type="text" maxlength="120" placeholder="Optional personalized note" />
+              </div>
+            </div>
+            <button id="btn-apply-wallpaper" class="btn-primary" type="button">Set as Wallpaper</button>
+          </div>
+        </div>
+
+        <div class="subtabs" role="tablist" aria-label="Wallpaper source type">
+          <button class="subtab is-active" type="button" data-source-tab="scenes">Bouquets &amp; Shaders</button>
+          <button class="subtab" type="button" data-source-tab="ascii">732 ASCII Worlds</button>
+          <button class="subtab" type="button" data-source-tab="video">Video &amp; Studio Renders</button>
+          <button class="subtab" type="button" data-source-tab="python">Python Art Scripts</button>
+        </div>
+
+        <div id="pane-scenes" class="glass-panel">
+          <div id="scenes-grid" class="card-grid"></div>
+        </div>
+
+        <div id="pane-ascii" class="glass-panel hidden">
+          <div class="field">
+            <label for="ascii-search">Search Offline Vendored ASCII Magic Worlds</label>
+            <input id="ascii-search" class="input" type="search" placeholder="Search aurora, sakura, lotus, cosmos..." />
+          </div>
+          <div id="ascii-grid" class="card-grid"></div>
+        </div>
+
+        <div id="pane-video" class="glass-panel hidden">
+          <div class="panel-heading">Play MP4 / WebM Wallpaper or Studio Render</div>
+          <p class="info-box">Select any MP4 or WebM file on disk to loop hardware-accelerated behind your desktop icons.</p>
+          <div class="two-col">
+            <button id="btn-browse-video" class="btn-ghost" type="button">Browse MP4 / WebM File...</button>
+            <div id="selected-video-path" class="info-box">No video selected yet</div>
+          </div>
+        </div>
+
+        <div id="pane-python" class="glass-panel hidden">
+          <div class="panel-heading">Render Python Art Script to Seamless MP4 Loop</div>
+          <div class="notice-box" role="alert">
+            <strong>Security Notice:</strong> Running a Python art script executes local <code>.py</code> code on your machine. Only run scripts you authored or trust. Scripts must accept <code>--video &lt;output.mp4&gt;</code> via <code>python-engine/run.py</code>.
+          </div>
+          <div class="two-col">
+            <button id="btn-browse-py" class="btn-ghost" type="button">Choose Python Script (.py)...</button>
+            <button id="btn-run-py" class="btn-ghost" type="button" disabled>Render MP4 Loop</button>
+          </div>
+          <div id="py-log" class="log-box">Ready. Pick a script supporting --video to render and preview as wallpaper.</div>
+        </div>
+      </section>
+
+      <!-- STUDIO VIEW -->
+      <section id="view-studio" class="view-panel hidden" aria-label="ASCII 3D Studio">
+        <div class="glass-panel">
+          <div class="panel-heading">ASCII 3D Studio (Desktop Sidecar)</div>
+          <div class="notice-box">
+            <strong>2.5D Projection Notice:</strong> A single camera view estimates depth from the visible surface only (2.5D). Keep camera orbit angles modest to avoid background edge holes.
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label>Input Clip or Photo</label>
+              <button id="studio-pick-input" class="btn-ghost" type="button">Browse MP4 / WebM / Image...</button>
+              <div id="studio-input-label" class="info-box">No clip selected</div>
+            </div>
+            <div class="field">
+              <label for="studio-title">Name Title (English / RTL Arabic)</label>
+              <input id="studio-title" class="input" type="text" maxlength="40" placeholder="Optional title overlay (e.g. Sarah / مريم)" />
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="studio-style">Visual Style</label>
+              <select id="studio-style" class="select">
+                <option value="alley">Alley (Cold Shadows &amp; Neon Rim)</option>
+                <option value="velvet">Velvet</option>
+                <option value="stardust">Stardust</option>
+                <option value="neon-silk">Neon Silk</option>
+                <option value="matrix">Matrix</option>
+                <option value="mono">Mono</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="studio-camera">Camera Motion</label>
+              <select id="studio-camera" class="select">
+                <option value="dolly">Dolly</option>
+                <option value="orbit">Subtle Orbit</option>
+                <option value="parallax">Parallax</option>
+                <option value="fly-in">Fly-In</option>
+              </select>
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="studio-preset">Quality Preset</label>
+              <select id="studio-preset" class="select">
+                <option value="preview">Preview (720p fast)</option>
+                <option value="high">High (1440p)</option>
+                <option value="cinema">Cinema (4K60 2x SSAA)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Status</label>
+              <div id="studio-engine-status" class="info-box">Checking Python sidecar...</div>
+            </div>
+          </div>
+          <button id="btn-studio-render" class="btn-primary" type="button">Render ASCII 3D</button>
+        </div>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section id="view-settings" class="view-panel hidden" aria-label="Settings">
+        <div class="glass-panel">
+          <div class="panel-heading">Display, Performance &amp; Power</div>
+          <div class="two-col">
+            <div class="field">
+              <label for="set-monitor-mode">Monitor Target</label>
+              <select id="set-monitor-mode" class="select">
+                <option value="primary">Primary Monitor</option>
+                <option value="monitor">Specific Monitor</option>
+                <option value="span">Span All Monitors</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="set-monitor-name">Display</label>
+              <select id="set-monitor-name" class="select"></select>
+            </div>
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <label for="set-fps">FPS Cap</label>
+              <select id="set-fps" class="select">
+                <option value="30">30 FPS</option>
+                <option value="60">60 FPS</option>
+                <option value="0">Max (Display Refresh)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="set-quality">Render Quality (<span id="set-quality-val">1.00x</span>)</label>
+              <input id="set-quality" type="range" min="0.50" max="1.25" step="0.05" value="1.00" />
+            </div>
+          </div>
+          <div class="two-col">
+            <label class="check-row"><input id="chk-fullscreen" type="checkbox" checked /> Pause when fullscreen app covers screen</label>
+            <label class="check-row"><input id="chk-battery" type="checkbox" checked /> Pause on Windows Battery Saver</label>
+            <label class="check-row"><input id="chk-lock" type="checkbox" checked /> Pause on lock screen</label>
+            <label class="check-row"><input id="chk-occlusion" type="checkbox" checked /> Pause on wallpaper occlusion</label>
+          </div>
+          <label class="check-row"><input id="chk-autostart" type="checkbox" /> Start Luminous Studio with Windows (minimized)</label>
+          <button id="btn-save-settings" class="btn-primary" type="button">Save Settings</button>
+        </div>
+
+        <div class="glass-panel">
+          <div class="panel-heading">System &amp; Desktop Recovery</div>
+          <div id="sys-diag" class="log-box">Probing environment...</div>
+          <button id="btn-reset-desktop" class="btn-ghost" type="button">Detach Wallpaper &amp; Restore Desktop</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="scenes/lilies-data.js"></script>
+  <script src="scenes/scenes-data.js"></script>
+  <script src="scenes/koinox/christmas-tree.js"></script>
+  <script src="scenes/koinox/flame-lily.js"></script>
+  <script src="scenes/koinox/higanbana.js"></script>
+  <script src="scenes/koinox/ice-flower.js"></script>
+  <script src="scenes/koinox/koi-pond.js"></script>
+  <script src="scenes/ascii-catalog.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

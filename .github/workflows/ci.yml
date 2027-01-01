@@ -41,3 +41,21 @@ jobs:
           node scripts/check-licenses.mjs
           node scripts/build-release.mjs
           node scripts/check-licenses.mjs --release-dir dist/release-web --strict-release
+          node scripts/build-desktop-web.mjs
+
+  desktop-windows-check:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Stage desktop web assets
+        run: node scripts/build-desktop-web.mjs
+
+      - name: Build and test Tauri desktop crate
+        run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml

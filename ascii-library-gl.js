@@ -9,7 +9,16 @@
   const reduceQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   const motionScale = () => (reduceQuery && reduceQuery.matches ? 0.15 : 1.0);
 
+  const LOCAL_VENDOR_BASE = (() => {
+    try {
+      return new URL("./vendor/ascii-magic-art/", window.location.href).href;
+    } catch (_) {
+      return "vendor/ascii-magic-art/";
+    }
+  })();
+
   const CDN_BASES = [
+    LOCAL_VENDOR_BASE,
     "https://cdn.jsdelivr.net/npm/ascii-magic-art@1.1.0/",
     "https://unpkg.com/ascii-magic-art@1.1.0/",
   ];

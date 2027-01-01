@@ -16,6 +16,12 @@
   const rawMotion = (params.get("mot") || "bloom").trim().toLowerCase();
   const rawSurface = (params.get("surf") || "glyphs").trim().toLowerCase();
   const rawWord = (params.get("w") || "").trim().slice(0, 16);
+  const isWallpaperMode = params.get("wallpaper") === "1";
+  const isEmbedPreview = params.get("preview") === "1";
+  const isChromeless = isWallpaperMode || isEmbedPreview;
+  let desktopFpsCap = Math.max(0, Number(params.get("fps") || 0) || 0);
+  const desktopQuality = Math.min(1.5, Math.max(0.45, Number(params.get("q") || 1.0) || 1.0));
+  const hideHud = isWallpaperMode || params.get("hud") === "0";
 
   let hashPhotoUrl = "";
   if (window.location.hash && window.location.hash.startsWith("#p=")) {
@@ -28,7 +34,7 @@
 
   const isPhotoMode = Boolean(hashPhotoUrl || rawSample || rawPhotoKey);
   const isLibMode = !isPhotoMode && Boolean(rawLib);
-  const isSharedExperience = rawName.length > 0 || isPhotoMode || isLibMode;
+  const isSharedExperience = rawName.length > 0 || isPhotoMode || isLibMode || isChromeless;
 
   const SCENE_ICONS = {
     lily: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2.2 3.2 2.2 6.2 0 9-2.2-2.8-2.2-5.8 0-9Z"/><path d="M19.8 7.5c-3.7-.3-6.2 1.3-7.8 4.5 3.6.7 6.3-.8 7.8-4.5Z"/><path d="M4.2 7.5c3.7-.3 6.2 1.3 7.8 4.5-3.6.7-6.3-.8-7.8-4.5Z"/><path d="M18.2 15.8c-1.8-2.6-3.9-3.9-6.2-3.8 1.2 2.8 3.3 4 6.2 3.8Z"/><path d="M5.8 15.8c1.8-2.6 3.9-3.9 6.2-3.8-1.2 2.8-3.3 4-6.2 3.8Z"/><path d="M12 12v9"/></svg>`,
@@ -1459,8 +1465,8 @@
       sim.destroy();
       sim = null;
     }
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const vw = Math.max(320, Math.round(window.innerWidth * desktopQuality));
+    const vh = Math.max(240, Math.round(window.innerHeight * desktopQuality));
     const theme = resolveTheme(rawColor, activeSceneMeta.id);
     const themeSceneId = isPhotoMode ? "photo" : (isLibMode ? "lib" : activeSceneMeta.id);
     const nameCanvas = createNameCanvas(vw, vh, rawName, theme, themeSceneId);
@@ -1576,9 +1582,19 @@
     return simPromise;
   }
 
+  let lastDrawnMs = 0;
+
   function frame(now) {
     if (!running || !sim) return;
     if (!startTime) startTime = now;
+    if (desktopFpsCap > 0 && lastDrawnMs > 0) {
+      const minDelta = 1000 / desktopFpsCap;
+      if (now - lastDrawnMs < minDelta * 0.92) {
+        animId = requestAnimationFrame(frame);
+        return;
+      }
+    }
+    lastDrawnMs = now;
     const t = (now - startTime) * 0.001;
 
     const info = sim.stepFrame(t);
@@ -1641,6 +1657,57 @@
       if (btnOkay && activeSceneMeta.okayLabel) btnOkay.textContent = activeSceneMeta.okayLabel;
     }
 
+    if (hideHud) {
+      document.body.classList.add("chromeless-wallpaper");
+    }
+    window.__LUMINOUS_WALLPAPER__ = {
+      pause() {
+        running = false;
+        if (animId) {
+          cancelAnimationFrame(animId);
+          animId = 0;
+        }
+      },
+      resume() {
+        if (!running) {
+          running = true;
+          lastDrawnMs = 0;
+          animId = requestAnimationFrame(frame);
+        }
+      },
+      setFpsCap(cap) {
+        desktopFpsCap = Math.max(0, Number(cap) || 0);
+      },
+      isPaused() {
+        return !running;
+      },
+    };
+
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        simPromise = buildSimulationAsync();
+        simPromise.catch((err) => console.error("Resize rebuild failed:", err));
+      }, 150);
+    });
+
+    if (isChromeless) {
+      gate.classList.add("hidden");
+      stage.classList.remove("hidden");
+      stage.classList.add("visible");
+      ensureSimulation()
+        .then(() => {
+          if (!running) {
+            running = true;
+            startTime = 0;
+            lastDrawnMs = 0;
+            animId = requestAnimationFrame(frame);
+          }
+        })
+        .catch((err) => console.error("Chromeless scene init failed:", err));
+      return;
+    }
+
     btnNo.addEventListener("mouseenter", dodgeNoButton);
     btnNo.addEventListener("click", (e) => {
       e.preventDefault();
@@ -1655,14 +1722,6 @@
           ensureSimulation().catch((err) => console.error("Failed to preload scene:", err));
         }, 120);
       }
-    });
-
-    window.addEventListener("resize", () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => {
-        simPromise = buildSimulationAsync();
-        simPromise.catch((err) => console.error("Resize rebuild failed:", err));
-      }, 150);
     });
 
     const parsedSong = parseSongUrl(rawSong);

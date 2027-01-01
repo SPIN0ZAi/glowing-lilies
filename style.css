@@ -1557,3 +1557,10 @@ body {
     max-width: calc(100vw - 200px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   }
 }
+
+body.chromeless-wallpaper .stage-top-left,
+body.chromeless-wallpaper .hud,
+body.chromeless-wallpaper .music-dock,
+body.chromeless-wallpaper .credit-badge {
+  display: none !important;
+}
