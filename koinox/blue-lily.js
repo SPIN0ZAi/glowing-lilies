@@ -1,9 +1,14 @@
 /**
+ * Required Notice: Copyright (c) 2026 koinoxlovesentropy (https://github.com/koinoxlovesentropy)
+ *
  * Blue Spider Lily — "A meadow of blue spider lilies that only blooms in daylight."
  * Faithful WebGL2 (#version 300 es) port of koinoxlovesentropy/blue-lily.
- *
- * Copyright (c) 2026 koinoxlovesentropy (https://github.com/koinoxlovesentropy)
  * Source: https://github.com/koinoxlovesentropy/blue-lily
+ *
+ * License: PolyForm Noncommercial License 1.0.0 (NOT MIT)
+ * Terms: https://polyformproject.org/licenses/noncommercial/1.0.0
+ * Full license text: ./LICENSE-POLYFORM-NC-1.0.0.txt
+ * Release status: EXCLUDED from MIT release builds by default (scripts/build-release.mjs).
  */
 (() => {
   "use strict";

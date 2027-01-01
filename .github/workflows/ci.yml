@@ -1,8 +1,8 @@
-name: CI Syntax Check
+name: CI Syntax & License Check
 
 on:
   push:
-    branches: [main]
+    branches: [main, "phase-*"]
   pull_request:
     branches: [main]
 
@@ -20,7 +20,7 @@ jobs:
 
       - name: Verify JavaScript syntax
         run: |
-          for f in *.js docs/*.js; do
+          for f in *.js docs/*.js koinox/*.js api/*.js scripts/*.mjs; do
             if [ -f "$f" ]; then
               echo "Checking $f"
               node --check "$f"
@@ -33,3 +33,11 @@ jobs:
           test -f style.css
           test -f docs/index.html
           test -f README.md
+          test -f THIRD_PARTY_NOTICES.md
+          test -f licenses-manifest.json
+
+      - name: Enforce license ledger & verify PolyForm NC release exclusion
+        run: |
+          node scripts/check-licenses.mjs
+          node scripts/build-release.mjs
+          node scripts/check-licenses.mjs --release-dir dist/release-web --strict-release

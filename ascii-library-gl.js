@@ -1,3 +1,8 @@
+/*
+ * WebGL2 Renderer & On-Demand Loader for ascii-magic-art@1.1.0 (MIT License, Copyright (c) 2026 ASCII Magic).
+ * Upstream NOTICE exception: pieces/ocean-sunset.js and pieces/starry-ridge.js contain halftone image data
+ * under the Unsplash License (not MIT). See THIRD_PARTY_NOTICES.md.
+ */
 (() => {
   "use strict";
 

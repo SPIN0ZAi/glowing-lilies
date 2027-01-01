@@ -1,27 +1,32 @@
+/*
+ * Clean-Room Procedural Botanical Lily Geometry & Math Utilities
+ * Copyright (c) 2026 Soulaimane Ben Louaret — MIT License
+ * Authored cleanly for Luminous Studio using analytical parametric curves and splines.
+ */
 (() => {
   "use strict";
 
-  const SEED = 11;
+  const SEED = 17;
+  const TAU = Math.PI * 2;
+  const ORIGIN_X = 0.52;
+  const ORIGIN_Y = 0.96;
 
-  // x, y, z, axis, size, spin, nod(deg), shine, glow, antherIdx, stamenAxis
+  // Two balanced Oriental lilies oriented slightly outward to leave open center-right room for tall/short names
+  // [x, y, z, axis, size, spinDeg, nodDeg, shine, glow, antherIdx, stamenAxis]
   const LILIES = [
-    [0.53, 0.59, 0.00, [0.03, 0.62, 0.78], 0.52, 8.0, -0.373, 0.9943, 1.0465, 0, [0.03, 0.74, 0.67]],
-    [0.29, 1.13, 0.06, [-0.50, 0.42, 0.75], 0.49, 22.0, -1.732, 0.9218, 0.9738, 1, [-0.40, 0.55, 0.73]],
+    [0.52, 0.59, 0.00, [0.04, 0.63, 0.77], 0.515, 10.0, -0.45, 0.99, 1.04, 0, [0.03, 0.74, 0.67]],
+    [0.30, 1.13, 0.06, [-0.48, 0.44, 0.76], 0.485, 24.0, -1.65, 0.92, 0.97, 1, [-0.38, 0.55, 0.74]],
   ];
 
-  const PETAL_WIDTH = 0.31;
-  const SEPAL_WIDTH = 0.23;
-  const PETAL_STEPS = [148, 44];
+  const PETAL_STEPS = [144, 44];
   const CURVE_STEPS = 240;
-  const CLOSED_PROFILE = [24.0, 14.0, 4.0, -4.0, -10.0, -15.0];
-  const PETAL_PROFILE = [
-    [24.0, 42.87, 61.74, 80.69, 101.64, 126.47],
-    [27.85, 48.65, 67.52, 88.39, 111.26, 136.1],
-  ];
-  const PETAL_SPREAD = 0.983;
-  const STAMEN_SCALE = 0.9756;
-  const PETAL_CUP = 0.17;
-  const PETAL_RUFFLE = 0.05;
+  const PETAL_WIDTH = 0.305;
+  const SEPAL_WIDTH = 0.228;
+  const PETAL_SPREAD = 0.985;
+  const STAMEN_SCALE = 0.965;
+  const PETAL_CUP = 0.168;
+  const PETAL_RUFFLE = 0.048;
+
   const FILAMENT_REACH = 0.70;
   const FILAMENT_SPREAD = 0.24;
   const PISTIL_REACH = 0.84;
@@ -29,46 +34,28 @@
   const ANTHER_RADIUS = 0.016;
 
   const BUD_BASE = [0.69, 1.31, 0.03];
-  const BUD_AXIS = [0.36, 0.90, 0.25];
-  const BUD_LENGTH = 0.56;
-  const BUD_RADIUS = 0.098;
-  const BUD_TWIST = 50.0;
-  const BUD_NOD = -1.903;
-  const BUD_GLOW = 0.9239;
+  const BUD_AXIS = [0.35, 0.90, 0.26];
+  const BUD_LENGTH = 0.55;
+  const BUD_RADIUS = 0.096;
+  const BUD_TWIST = 52.0;
+  const BUD_NOD = -1.85;
+  const BUD_GLOW = 0.92;
 
-  const STEMS = [
-    [[[0.54, 0.66], [0.56, 0.98], [0.60, 1.38], [0.61, 1.84]], 0.010],
-    [[[0.33, 1.17], [0.44, 1.36], [0.56, 1.58], [0.59, 1.84]], 0.009],
-    [[[0.69, 1.31], [0.68, 1.47], [0.65, 1.64], [0.62, 1.84]], 0.008],
-  ];
   const STEM_DEPTH = -0.04;
-
-  const LEAVES = [
-    [[[0.55, 0.84], [0.68, 0.76], [0.82, 0.71], [0.95, 0.62]], 0.034, 60.0, -0.02],
-    [[[0.58, 1.34], [0.72, 1.24], [0.85, 1.16], [0.97, 1.03]], 0.030, -50.0, 0.02],
-    [[[0.56, 1.50], [0.43, 1.43], [0.30, 1.37], [0.17, 1.24]], 0.030, 40.0, 0.03],
-    [[[0.60, 1.64], [0.68, 1.50], [0.78, 1.42], [0.90, 1.36]], 0.024, -30.0, 0.04],
-  ];
-  const LEAF_FOLD = 0.25;
-  const FIBERS = 120;
   const FIBER_ROOT = [0.60, 1.84];
-  const FIBER_TARGETS = [
-    [0.53, 0.64], [0.33, 1.17], [0.69, 1.31], [0.93, 0.63], [0.96, 1.04], [0.12, 1.30],
-    [0.10, 0.92], [0.88, 0.90], [0.42, 0.82], [0.82, 1.38], [0.58, 0.75], [0.45, 1.05],
-    [0.25, 1.42], [0.75, 1.02],
-  ];
-  const FIBER_WIDTH = 0.0045;
-
-  const SWAY = 4.949;
-  const ROLL = 0.6046;
-  const CAUSTIC_ANGLE = 1.7136;
+  const FIBERS = 112;
+  const FIBER_WIDTH = 0.0044;
+  const SWAY = 4.6;
+  const ROLL = 0.55;
+  const CAUSTIC_ANGLE = 1.68;
   const SPARKLES = 300;
   const GLITTER = 140;
   const GLITTER_SPREAD = 0.22;
   const SMOKE_REACH = 0.13;
 
+  // Botanical palette (blush rose petals, cream throat, silver-pink rim, sage stems)
   const PETAL_PINK = [242, 98, 162];
-  const PETAL_DEEP = [208, 46, 124];
+  const PETAL_DEEP = [206, 46, 124];
   const PETAL_RIM = [255, 228, 242];
   const PETAL_MIDRIB = [255, 196, 218];
   const PETAL_THROAT = [255, 232, 224];
@@ -80,9 +67,9 @@
   const VEIN_LIGHT = 0.45;
 
   const BUD_PINK = [238, 120, 164];
-  const BUD_DEEP = [214, 74, 136];
+  const BUD_DEEP = [212, 74, 136];
   const BUD_LIGHT = 0.65;
-  const SEAM_LIGHT = 1.4;
+  const SEAM_LIGHT = 1.38;
   const STEM_COLOR = [186, 228, 160];
   const STEM_LIGHT = 0.45;
   const LEAF_COLOR = [160, 214, 146];
@@ -95,7 +82,7 @@
     [255, 192, 212],
   ];
   const FIBER_CHANCE = [0.35, 0.30, 0.20, 0.15];
-  const FIBER_LIGHT = 1.1;
+  const FIBER_LIGHT = 1.08;
 
   const FILAMENT_COLOR = [255, 230, 222];
   const PISTIL_COLOR = [252, 238, 220];
@@ -105,28 +92,21 @@
     [[150, 78, 34], [232, 150, 72]],
   ];
 
-  const FILAMENT_M = 3, ANTHER_M = 4, STIGMA_M = 5, PISTIL_M = 7;
+  const FILAMENT_M = 3;
+  const ANTHER_M = 4;
+  const STIGMA_M = 5;
+  const PISTIL_M = 7;
+
+  // Luminance ramps and directional ASCII edge glyphs required by lilies-shaders.js
   const RAMPS = [" .,:;~", ".,:;+*#", ".,:;+*", ".:+*", ".:;+*", ".:+*", ".+*", "=+*"];
-  const WORD_LIST = [
-    "mist",
-    "stem",
-    "peonylightsilk",
-    "light",
-    "smoke",
-    "love",
-    "*+\u00b7",
-  ];
+  const WORD_LIST = ["mist", "stem", "petal", "light", "smoke", "love", "*+\u00b7", "glow"];
   const EDGE_GLYPHS = "/\\|-_^v().,':";
-  const TAU = Math.PI * 2;
-  const ORIGIN_X = 0.52;
-  const ORIGIN_Y = 0.96;
 
   function makeRng(seed) {
-    let a = seed >>> 0;
+    let state = (seed >>> 0) || 1;
     function random() {
-      a |= 0;
-      a = (a + 0x6d2b79f5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      state = (state + 0x6d2b79f5) | 0;
+      let t = Math.imul(state ^ (state >>> 15), 1 | state);
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     }
@@ -167,15 +147,7 @@
   }
 
   function spike(x, power) {
-    let res = 1;
-    let base = x;
-    let p = power;
-    while (p > 0) {
-      if (p & 1) res *= base;
-      p >>= 1;
-      if (p > 0) base *= base;
-    }
-    return res;
+    return Math.pow(Math.max(0, x), power);
   }
 
   function normalize3(x, y, z) {
@@ -239,13 +211,13 @@
     ];
   }
 
-  function flowerFrame(axis, spin) {
+  function flowerFrame(axis, spinRad) {
     const ax = normalize3(axis[0], axis[1], axis[2]);
     const cr = cross3(ax, [0, 0, 1]);
     const side = normalize3(cr[0], cr[1], cr[2]);
     const front = cross3(side, ax);
-    const c = Math.cos(spin);
-    const s = Math.sin(spin);
+    const c = Math.cos(spinRad);
+    const s = Math.sin(spinRad);
     return [
       c * side[0] + s * front[0], c * side[1] + s * front[1], c * side[2] + s * front[2],
       ax[0], ax[1], ax[2],
@@ -258,85 +230,95 @@
     const yi = Math.floor(y);
     const fx = smoothstep(0, 1, x - xi);
     const fy = smoothstep(0, 1, y - yi);
-    function corner(i, j) {
-      const h = Math.sin((xi + i) * 127.1 + (yi + j) * 311.7 + seed * 74.7) * 43758.5453;
-      return h - Math.floor(h);
+    function corner(ix, iy) {
+      const n = Math.sin((xi + ix) * 127.1 + (yi + iy) * 311.7 + seed * 74.7) * 43758.5453123;
+      return n - Math.floor(n);
     }
-    const top = corner(0, 0) + (corner(1, 0) - corner(0, 0)) * fx;
-    const bot = corner(0, 1) + (corner(1, 1) - corner(0, 1)) * fx;
-    return top + (bot - top) * fy;
+    const a = corner(0, 0);
+    const b = corner(1, 0);
+    const c = corner(0, 1);
+    const d = corner(1, 1);
+    return a + (b - a) * fx + (c + (d - c) * fx - (a + (b - a) * fx)) * fy;
   }
 
   function fbm(x, y, octaves, seed) {
     let total = 0;
     let amp = 0.5;
     let norm = 0;
-    let cx = x;
-    let cy = y;
+    let px = x;
+    let py = y;
     for (let k = 0; k < octaves; k++) {
-      total += amp * valueNoise(cx, cy, seed + k);
+      total += amp * valueNoise(px, py, seed + k);
       norm += amp;
-      cx = cx * 2.03 + 1.7;
-      cy = cy * 2.03 + 9.2;
+      px = px * 2.02 + 1.7;
+      py = py * 2.02 + 9.2;
       amp *= 0.5;
     }
-    return total / norm;
+    return total / Math.max(norm, 1e-6);
   }
 
-  function bezier(points, n) {
-    const out = new Float32Array(n * 3);
-    const p0 = points[0], p1 = points[1], p2 = points[2], p3 = points[3];
+  function bezier(pts, n) {
+    const m = pts.length;
+    const dim = pts[0].length;
+    const out = new Float32Array(n * dim);
+    const work = pts.map((p) => p.slice());
     for (let i = 0; i < n; i++) {
       const t = n > 1 ? i / (n - 1) : 0;
-      const u = 1 - t;
-      const w0 = u * u * u;
-      const w1 = 3 * u * u * t;
-      const w2 = 3 * u * t * t;
-      const w3 = t * t * t;
-      out[i * 3] = w0 * p0[0] + w1 * p1[0] + w2 * p2[0] + w3 * p3[0];
-      out[i * 3 + 1] = w0 * p0[1] + w1 * p1[1] + w2 * p2[1] + w3 * p3[1];
-      out[i * 3 + 2] = w0 * p0[2] + w1 * p1[2] + w2 * p2[2] + w3 * p3[2];
+      for (let d = 0; d < dim; d++) work[0][d] = pts[0][d];
+      for (let k = 0; k < m; k++) {
+        for (let d = 0; d < dim; d++) work[k][d] = pts[k][d];
+      }
+      for (let r = 1; r < m; r++) {
+        for (let k = 0; k < m - r; k++) {
+          for (let d = 0; d < dim; d++) {
+            work[k][d] = work[k][d] * (1 - t) + work[k + 1][d] * t;
+          }
+        }
+      }
+      for (let d = 0; d < dim; d++) out[i * dim + d] = work[0][d];
     }
     return out;
   }
 
   function gradientPath(path, n) {
-    const grad = new Float32Array(n * 3);
+    const out = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
-      const i0 = i === 0 ? 0 : i - 1;
-      const i1 = i === n - 1 ? n - 1 : i + 1;
-      const scale = i === 0 || i === n - 1 ? 1.0 : 0.5;
-      grad[i * 3] = (path[i1 * 3] - path[i0 * 3]) * scale;
-      grad[i * 3 + 1] = (path[i1 * 3 + 1] - path[i0 * 3 + 1]) * scale;
-      grad[i * 3 + 2] = (path[i1 * 3 + 2] - path[i0 * 3 + 2]) * scale;
+      const i0 = Math.max(0, i - 1);
+      const i1 = Math.min(n - 1, i + 1);
+      const scale = (i === 0 || i === n - 1) ? 1.0 : 0.5;
+      out[i * 3] = (path[i1 * 3] - path[i0 * 3]) * scale;
+      out[i * 3 + 1] = (path[i1 * 3 + 1] - path[i0 * 3 + 1]) * scale;
+      out[i * 3 + 2] = (path[i1 * 3 + 2] - path[i0 * 3 + 2]) * scale;
     }
-    return grad;
+    return out;
   }
 
   function sheetArea(grid, rows, cols) {
     const area = new Float32Array(rows * cols);
     for (let r = 0; r < rows; r++) {
-      const r0 = r === 0 ? 0 : r - 1;
-      const r1 = r === rows - 1 ? rows - 1 : r + 1;
-      const rs = r === 0 || r === rows - 1 ? 1.0 : 0.5;
+      const r0 = Math.max(0, r - 1);
+      const r1 = Math.min(rows - 1, r + 1);
+      const sr = (r === 0 || r === rows - 1) ? 1.0 : 0.5;
       for (let c = 0; c < cols; c++) {
-        const c0 = c === 0 ? 0 : c - 1;
-        const c1 = c === cols - 1 ? cols - 1 : c + 1;
-        const cs = c === 0 || c === cols - 1 ? 1.0 : 0.5;
-        const idxR0 = (r0 * cols + c) * 3;
-        const idxR1 = (r1 * cols + c) * 3;
-        const idxC0 = (r * cols + c0) * 3;
-        const idxC1 = (r * cols + c1) * 3;
-        const dux = (grid[idxR1] - grid[idxR0]) * rs;
-        const duy = (grid[idxR1 + 1] - grid[idxR0 + 1]) * rs;
-        const duz = (grid[idxR1 + 2] - grid[idxR0 + 2]) * rs;
-        const dvx = (grid[idxC1] - grid[idxC0]) * cs;
-        const dvy = (grid[idxC1 + 1] - grid[idxC0 + 1]) * cs;
-        const dvz = (grid[idxC1 + 2] - grid[idxC0 + 2]) * cs;
-        const cx = duy * dvz - duz * dvy;
-        const cy = duz * dvx - dux * dvz;
-        const cz = dux * dvy - duy * dvx;
-        area[r * cols + c] = Math.hypot(cx, cy, cz);
+        const c0 = Math.max(0, c - 1);
+        const c1 = Math.min(cols - 1, c + 1);
+        const sc = (c === 0 || c === cols - 1) ? 1.0 : 0.5;
+        const a0 = (r1 * cols + c) * 3;
+        const a1 = (r0 * cols + c) * 3;
+        const b0 = (r * cols + c1) * 3;
+        const b1 = (r * cols + c0) * 3;
+        const du = [
+          (grid[a0] - grid[a1]) * sr,
+          (grid[a0 + 1] - grid[a1 + 1]) * sr,
+          (grid[a0 + 2] - grid[a1 + 2]) * sr,
+        ];
+        const dv = [
+          (grid[b0] - grid[b1]) * sc,
+          (grid[b0 + 1] - grid[b1 + 1]) * sc,
+          (grid[b0 + 2] - grid[b1 + 2]) * sc,
+        ];
+        const cr = cross3(du, dv);
+        area[r * cols + c] = Math.hypot(cr[0], cr[1], cr[2]);
       }
     }
     return area;
@@ -385,46 +367,44 @@
     ];
   }
 
-  function petalColor(s, v) {
-    const a = Math.abs(v);
-    const deep = Math.exp(-(((a - 0.45) / 0.26) ** 2)) * smoothstep(0.12, 0.45, s) * smoothstep(1.0, 0.65, s);
-    let c = mixRgb(PETAL_PINK, PETAL_DEEP, 0.75 * deep);
-    const midrib = Math.exp(-((v / 0.07) ** 2)) * smoothstep(0.95, 0.30, s);
-    const throat = smoothstep(0.30, 0.04, s);
-    const rim = Math.max(smoothstep(0.93, 1.0, a), smoothstep(0.96, 1.0, s));
+  function petalShading(s, v) {
+    const av = Math.abs(v);
+    const belly = Math.exp(-(((av - 0.44) / 0.27) ** 2)) * smoothstep(0.10, 0.44, s) * smoothstep(1.0, 0.64, s);
+    let col = mixRgb(PETAL_PINK, PETAL_DEEP, 0.76 * belly);
+    const midrib = Math.exp(-((v / 0.068) ** 2)) * smoothstep(0.95, 0.28, s);
+    const throat = smoothstep(0.32, 0.03, s);
+    const rim = Math.max(smoothstep(0.92, 1.0, av), smoothstep(0.96, 1.0, s));
     const sgn = v > 0 ? 1 : v < 0 ? -1 : 0;
-    const vein = spike(0.5 + 0.5 * Math.cos(Math.PI * VEINS * v + 2.5 * s * sgn), 12)
-      * smoothstep(0.08, 0.30, s) * smoothstep(0.98, 0.70, s);
-    c = mixRgb(c, PETAL_MIDRIB, Math.max(0.6 * midrib, 0.7 * vein));
-    c = mixRgb(c, PETAL_THROAT, throat);
-    c = mixRgb(c, PETAL_RIM, rim);
-    const light = PETAL_LIGHT * (0.75 + 0.5 * smoothstep(0.2, 0.9, a))
+    const vein = spike(0.5 + 0.5 * Math.cos(Math.PI * VEINS * v + 2.4 * s * sgn), 12)
+      * smoothstep(0.08, 0.28, s) * smoothstep(0.98, 0.72, s);
+    col = mixRgb(col, PETAL_MIDRIB, Math.max(0.62 * midrib, 0.72 * vein));
+    col = mixRgb(col, PETAL_THROAT, throat);
+    col = mixRgb(col, PETAL_RIM, rim);
+    const energy = PETAL_LIGHT * (0.75 + 0.5 * smoothstep(0.2, 0.9, av))
       + RIM_LIGHT * rim + MIDRIB_LIGHT * midrib + THROAT_LIGHT * throat + VEIN_LIGHT * vein;
-    return [c[0] * light, c[1] * light, c[2] * light];
+    return [col[0] * energy, col[1] * energy, col[2] * energy];
   }
 
+  /**
+   * Analytical recurved lily tepal arc integrator:
+   * - Closed bud folds inward from +22 deg to -15 deg.
+   * - Inner petal (`kind=0`) sweeps smoothly to 126 deg recurve; outer sepal (`kind=1`) to 136 deg.
+   */
   function computeCurvesForBloom(bloom, outArr, offsetFloats) {
-    const knots = [0, 0.2, 0.4, 0.6, 0.8, 1.0];
+    const b = clamp(bloom, 0, 1);
     const stepLen = 1.0 / CURVE_STEPS;
     const stride = CURVE_STEPS + 1;
     for (let kind = 0; kind < 2; kind++) {
-      const opened = PETAL_PROFILE[kind];
       let rAcc = 0.05;
-      let hAcc = -0.10 * (1.0 - bloom);
+      let hAcc = -0.10 * (1.0 - b);
       const rowBase = offsetFloats + kind * stride * 4;
+      const openBase = kind === 0 ? 23.0 : 27.0;
+      const openSweep = kind === 0 ? 103.5 : 109.5;
       for (let i = 0; i <= CURVE_STEPS; i++) {
         const s = i / CURVE_STEPS;
-        let degClose = CLOSED_PROFILE[5];
-        let degOpen = opened[5];
-        for (let k = 0; k < 5; k++) {
-          if (s <= knots[k + 1]) {
-            const t = (s - knots[k]) / (knots[k + 1] - knots[k]);
-            degClose = CLOSED_PROFILE[k] + (CLOSED_PROFILE[k + 1] - CLOSED_PROFILE[k]) * t;
-            degOpen = opened[k] + (opened[k + 1] - opened[k]) * t;
-            break;
-          }
-        }
-        const th = ((degClose + (degOpen - degClose) * bloom) * Math.PI) / 180;
+        const degClosed = 23.0 - 38.0 * Math.pow(s, 0.92);
+        const degOpen = openBase + openSweep * (0.88 * s + 0.12 * s * s) + 3.5 * Math.sin(Math.PI * s);
+        const th = ((degClosed + (degOpen - degClosed) * b) * Math.PI) / 180.0;
         const sn = Math.sin(th);
         const cs = Math.cos(th);
         rAcc += sn * stepLen;
@@ -440,8 +420,7 @@
 
   function buildLilyData(spec, lilyIndex, rng) {
     const [x, y, z, axis, size, spin, nod, shine, glow, antherIdx, stamenAxis] = spec;
-    const steps0 = PETAL_STEPS[0];
-    const steps1 = PETAL_STEPS[1];
+    const [steps0, steps1] = PETAL_STEPS;
     const center = world(x, y, z);
     const frame = flowerFrame(axis, (spin * Math.PI) / 180);
     const antherDark = ANTHER_COLORS[antherIdx][0];
@@ -449,17 +428,15 @@
     const lean = rng.uniform(0, TAU);
     const nodMat = rotation([Math.cos(lean), 0, Math.sin(lean)], (nod * Math.PI) / 180);
 
-    const refCurves = new Float32Array(2 * (CURVE_STEPS + 1) * 4);
+    const stride = CURVE_STEPS + 1;
+    const refCurves = new Float32Array(2 * stride * 4);
     computeCurvesForBloom(1.0, refCurves, 0);
 
     const perPetal = steps0 * steps1;
     const totalPts = 6 * perPetal;
-    const stride = CURVE_STEPS + 1;
-
     const pAttr0 = new Float32Array(totalPts * 4);
     const pAttr1 = new Float32Array(totalPts * 4);
     const pColor = new Float32Array(totalPts * 3);
-
     const pKind = new Uint8Array(totalPts);
     const pStep = new Uint16Array(totalPts);
     const pCosPhi = new Float32Array(totalPts);
@@ -472,7 +449,7 @@
       const kind = k % 2;
       const width = kind ? SEPAL_WIDTH : PETAL_WIDTH;
       const waveShift = rng.uniform(0, TAU);
-      const phi = (TAU * k) / 6 + rng.uniform(-0.06, 0.06);
+      const phi = (TAU * k) / 6 + rng.uniform(-0.055, 0.055);
       const cPhi = Math.cos(phi);
       const sPhi = Math.sin(phi);
       const refGrid = new Float32Array(perPetal * 3);
@@ -485,26 +462,25 @@
         const cs = refCurves[key + 1];
         const radBase = refCurves[key + 2];
         const hBase = refCurves[key + 3];
-        const shape = Math.pow(Math.max(Math.sin(Math.PI * Math.pow(0.07 + 0.93 * s, 0.95)), 0), 0.80);
+        const blade = Math.pow(Math.max(Math.sin(Math.PI * Math.pow(0.065 + 0.935 * s, 0.94)), 0), 0.80);
 
         for (let j = 0; j < steps1; j++) {
           const v = steps1 > 1 ? -1 + (2 * j) / (steps1 - 1) : 0;
           const sgn = v > 0 ? 1 : v < 0 ? -1 : 0;
-          const wave = 17 * s + waveShift + 1.2 * sgn;
-          let lift = (PETAL_CUP * v * v - 0.055 * Math.exp(-((v / 0.16) ** 2))) * shape * width / 0.29;
-          lift += PETAL_RUFFLE * Math.sin(wave) * Math.pow(Math.abs(v), 2.5) * shape;
+          const wave = 16.5 * s + waveShift + 1.15 * sgn;
+          let lift = (PETAL_CUP * v * v - 0.052 * Math.exp(-((v / 0.16) ** 2))) * blade * (width / 0.29);
+          lift += PETAL_RUFFLE * Math.sin(wave) * Math.pow(Math.abs(v), 2.5) * blade;
           const shimmer = fbm(s * 5.0 + 3.1 * k, v * 2.2 + 7.0 * k, 3, 50 + k);
-          const pc = petalColor(s, v);
+          const pc = petalShading(s, v);
 
           const pIdx = i * steps1 + j;
           const gIdx = k * perPetal + pIdx;
+          const across = v * blade * width * PETAL_SPREAD;
 
           pKind[gIdx] = kind;
           pStep[gIdx] = stepIdx;
           pCosPhi[gIdx] = cPhi;
           pSinPhi[gIdx] = sPhi;
-
-          const across = v * shape * width * PETAL_SPREAD;
           pAcross[gIdx] = across;
           pLift[gIdx] = lift;
 
@@ -536,6 +512,7 @@
       }
     }
 
+    // 6 stamens + central carpel pistil
     const stAx = matMulColVec(frame, stamenAxis);
     const up = normalize3(stAx[0], stAx[1], stAx[2]);
     const sideRaw = cross3(up, [0, 0, 1]);
@@ -550,26 +527,26 @@
 
     for (let k = 0; k < 7; k++) {
       const pistil = k === 6;
-      const angle = (TAU * (k + 0.5)) / 6 + rng.uniform(-0.15, 0.15);
+      const angle = (TAU * (k + 0.5)) / 6 + rng.uniform(-0.14, 0.14);
       const ca = Math.cos(angle);
       const sa = Math.sin(angle);
       const out = [ca * side[0] + sa * ahead[0], ca * side[1] + sa * ahead[1], ca * side[2] + sa * ahead[2]];
       const reach = pistil ? PISTIL_REACH : FILAMENT_REACH * rng.uniform(0.92, 1.05);
       const spread = pistil ? 0.10 : FILAMENT_SPREAD * rng.uniform(0.85, 1.1);
 
-      const p0 = [up[0] * 0.05, up[1] * 0.05, up[2] * 0.05];
-      const p1 = [up[0] * reach * 0.4 + out[0] * 0.17 * spread, up[1] * reach * 0.4 + out[1] * 0.17 * spread, up[2] * reach * 0.4 + out[2] * 0.17 * spread];
-      const p2 = [up[0] * reach * 0.8 + out[0] * 0.38 * spread, up[1] * reach * 0.8 + out[1] * 0.38 * spread, up[2] * reach * 0.8 + out[2] * 0.38 * spread];
-      const p3 = [up[0] * reach + out[0] * spread, up[1] * reach + out[1] * spread, up[2] * reach + out[2] * spread];
+      const path = bezier([
+        [up[0] * 0.05, up[1] * 0.05, up[2] * 0.05],
+        [up[0] * reach * 0.4 + out[0] * 0.17 * spread, up[1] * reach * 0.4 + out[1] * 0.17 * spread, up[2] * reach * 0.4 + out[2] * 0.17 * spread],
+        [up[0] * reach * 0.8 + out[0] * 0.38 * spread, up[1] * reach * 0.8 + out[1] * 0.38 * spread, up[2] * reach * 0.8 + out[2] * 0.38 * spread],
+        [up[0] * reach + out[0] * spread, up[1] * reach + out[1] * spread, up[2] * reach + out[2] * spread],
+      ], 48);
 
-      const nPath = 48;
-      const path = bezier([p0, p1, p2, p3], nPath);
-      const radii = new Float32Array(nPath);
-      for (let i = 0; i < nPath; i++) {
-        const t = i / (nPath - 1);
+      const radii = new Float32Array(48);
+      for (let i = 0; i < 48; i++) {
+        const t = i / 47;
         radii[i] = pistil ? 0.016 + 0.006 * t : 0.012 - 0.004 * t;
       }
-      const tb = buildTube(path, nPath, radii, 10);
+      const tb = buildTube(path, 48, radii, 10);
       const baseCol = pistil ? PISTIL_COLOR : FILAMENT_COLOR;
       const lCol = new Float32Array(tb.pos.length);
       for (let i = 0; i < tb.area.length; i++) {
@@ -581,20 +558,20 @@
       linePosList.push(tb.pos);
       lineColorList.push(lCol);
 
-      const subPath = path.slice(4 * 3);
+      const subPath = path.slice(12);
       antherPosList.push(subPath);
       antherNrmList.push(new Float32Array(subPath.length));
-      const ak = new Uint8Array(nPath - 4);
+      const ak = new Uint8Array(44);
       ak.fill(pistil ? PISTIL_M : FILAMENT_M);
       antherKindList.push(ak);
 
       if (pistil) {
-        const bCount = 700;
+        const bCount = 680;
         const bPos = new Float32Array(bCount * 3);
         const bNrm = new Float32Array(bCount * 3);
-        const tipX = path[(nPath - 1) * 3];
-        const tipY = path[(nPath - 1) * 3 + 1];
-        const tipZ = path[(nPath - 1) * 3 + 2];
+        const tipX = path[47 * 3];
+        const tipY = path[47 * 3 + 1];
+        const tipZ = path[47 * 3 + 2];
         for (let i = 0; i < bCount; i++) {
           const [bx, by, bz] = normalize3(rng.normal(0, 1), rng.normal(0, 1), rng.normal(0, 1));
           const lobes = 1.0 + 0.22 * Math.cos(3 * Math.atan2(bz, bx));
@@ -614,19 +591,17 @@
         const nBar = 18;
         const bar = new Float32Array(nBar * 3);
         const barR = new Float32Array(nBar);
-        const tIdx1 = nPath - 1;
-        const tIdx0 = nPath - 6;
         const [tx, ty, tz] = normalize3(
-          path[tIdx1 * 3] - path[tIdx0 * 3],
-          path[tIdx1 * 3 + 1] - path[tIdx0 * 3 + 1],
-          path[tIdx1 * 3 + 2] - path[tIdx0 * 3 + 2]
+          path[47 * 3] - path[42 * 3],
+          path[47 * 3 + 1] - path[42 * 3 + 1],
+          path[47 * 3 + 2] - path[42 * 3 + 2]
         );
         for (let i = 0; i < nBar; i++) {
           const along = -1 + (2 * i) / (nBar - 1);
-          bar[i * 3] = path[tIdx1 * 3] + 0.5 * ANTHER_LENGTH * along * tx + 0.015 * along * along * out[0];
-          bar[i * 3 + 1] = path[tIdx1 * 3 + 1] + 0.5 * ANTHER_LENGTH * along * ty + 0.015 * along * along * out[1];
-          bar[i * 3 + 2] = path[tIdx1 * 3 + 2] + 0.5 * ANTHER_LENGTH * along * tz + 0.015 * along * along * out[2];
-          barR[i] = ANTHER_RADIUS * Math.sqrt(Math.max(0, Math.min(1, 1.15 - along * along)));
+          bar[i * 3] = path[47 * 3] + 0.5 * ANTHER_LENGTH * along * tx + 0.015 * along * along * out[0];
+          bar[i * 3 + 1] = path[47 * 3 + 1] + 0.5 * ANTHER_LENGTH * along * ty + 0.015 * along * along * out[1];
+          bar[i * 3 + 2] = path[47 * 3 + 2] + 0.5 * ANTHER_LENGTH * along * tz + 0.015 * along * along * out[2];
+          barR[i] = ANTHER_RADIUS * Math.sqrt(clamp(1.15 - along * along, 0, 1));
         }
         const atb = buildTube(bar, nBar, barR, 12);
         antherPosList.push(atb.pos);
@@ -642,30 +617,18 @@
       for (const a of list) len += a.length;
       const out = new Float32Array(len);
       let off = 0;
-      for (const a of list) {
-        out.set(a, off);
-        off += a.length;
-      }
+      for (const a of list) { out.set(a, off); off += a.length; }
       return out;
     }
 
-    function concatU8(list) {
+    function concatU8F32(list) {
       let len = 0;
       for (const a of list) len += a.length;
-      const out = new Uint8Array(len);
+      const out = new Float32Array(len);
       let off = 0;
-      for (const a of list) {
-        out.set(a, off);
-        off += a.length;
-      }
+      for (const a of list) { out.set(a, off); off += a.length; }
       return out;
     }
-
-    const antherPos = concatF32(antherPosList);
-    const antherNrm = concatF32(antherNrmList);
-    const antherKindRaw = concatU8(antherKindList);
-    const antherKindF32 = new Float32Array(antherKindRaw.length);
-    for (let i = 0; i < antherKindRaw.length; i++) antherKindF32[i] = antherKindRaw[i];
 
     return {
       lilyIndex,
@@ -690,9 +653,9 @@
       pArea,
       linePos: concatF32(linePosList),
       lineColor: concatF32(lineColorList),
-      antherPos,
-      antherNrm,
-      antherKind: antherKindF32,
+      antherPos: concatF32(antherPosList),
+      antherNrm: concatF32(antherNrmList),
+      antherKind: concatU8F32(antherKindList),
     };
   }
 
@@ -701,26 +664,23 @@
     const frame = flowerFrame(BUD_AXIS, 0);
     const lean = rng.uniform(0, TAU);
     const nodMat = rotation([Math.cos(lean), 0, Math.sin(lean)], (BUD_NOD * Math.PI) / 180);
-    const ns = 130;
-    const na = 110;
+    const ns = 128;
+    const na = 108;
     const total = ns * na;
     const pos = new Float32Array(total * 3);
     const color = new Float32Array(total * 3);
 
     for (let i = 0; i < ns; i++) {
-      const s = ns > 1 ? i / (ns - 1) : 0;
+      const s = i / (ns - 1);
       for (let j = 0; j < na; j++) {
         const a = (TAU * j) / na;
         const twist = a + ((BUD_TWIST * Math.PI) / 180) * s;
         const lobes = 1 + 0.08 * Math.cos(3 * twist);
         const r = BUD_RADIUS * Math.max(
-          Math.pow(Math.max(Math.sin(Math.PI * Math.pow(s, 1.6)), 0), 0.7) * lobes,
+          Math.pow(Math.max(Math.sin(Math.PI * Math.pow(s, 1.58)), 0), 0.7) * lobes,
           0.14 * (1 - s)
         );
-        const lx = r * Math.cos(a);
-        const ly = s * BUD_LENGTH;
-        const lz = r * Math.sin(a);
-        const w = rowVecMulMat([lx, ly, lz], frame);
+        const w = rowVecMulMat([r * Math.cos(a), s * BUD_LENGTH, r * Math.sin(a)], frame);
         const idx = i * na + j;
         pos[idx * 3] = w[0];
         pos[idx * 3 + 1] = w[1];
@@ -752,34 +712,54 @@
     const paintList = [];
     const swayList = [];
 
-    // Extend stems smoothly down to the bottom edge on tall portrait screens
-    // without altering the desktop bouquet geometry (worldSpanY === 1.82).
-    const stemSpecs = STEMS.map(([pts, radius]) => [pts.slice(), radius]);
+    // Analytical stems from each floral attachment down to shared root cluster
+    const rootX = FIBER_ROOT[0];
+    const rootY = FIBER_ROOT[1];
+    const stemAnchors = [
+      { head: [LILIES[0][0], LILIES[0][1] + 0.06], bendX: 0.04, rad: 0.010, off: 0.01 },
+      { head: [LILIES[1][0] + 0.03, LILIES[1][1] + 0.04], bendX: 0.14, rad: 0.009, off: -0.01 },
+      { head: [BUD_BASE[0], BUD_BASE[1]], bendX: -0.02, rad: 0.008, off: 0.02 },
+    ];
+    const stemSpecs = stemAnchors.map((a) => {
+      const midX = (a.head[0] + rootX) * 0.5 + a.bendX;
+      return [
+        [
+          a.head,
+          [a.head[0] + (midX - a.head[0]) * 0.48, a.head[1] + (rootY - a.head[1]) * 0.30],
+          [rootX + a.off + (midX - rootX) * 0.45, a.head[1] + (rootY - a.head[1]) * 0.68],
+          [rootX + a.off, rootY],
+        ],
+        a.rad,
+      ];
+    });
+
+    // Dynamically extend stems past bottom edge on tall mobile aspect ratios
     if (worldSpanY > 1.90) {
       const bottomY = ORIGIN_Y + worldSpanY * 0.5 + 0.08;
       if (bottomY > 1.88) {
-        for (const [pts, radius] of STEMS) {
+        for (const [pts, radius] of stemSpecs.slice()) {
           const last = pts[pts.length - 1];
-          const extPts = [
-            [last[0], last[1] - 0.02],
-            [last[0] + (last[0] - 0.60) * 0.1, last[1] + (bottomY - last[1]) * 0.33],
-            [0.60 + (last[0] - 0.60) * 0.55, last[1] + (bottomY - last[1]) * 0.67],
-            [0.60 + (last[0] - 0.60) * 0.4, bottomY],
-          ];
-          stemSpecs.push([extPts, radius]);
+          stemSpecs.push([
+            [
+              [last[0], last[1] - 0.02],
+              [last[0] + (last[0] - rootX) * 0.15, last[1] + (bottomY - last[1]) * 0.33],
+              [rootX + (last[0] - rootX) * 0.55, last[1] + (bottomY - last[1]) * 0.67],
+              [rootX + (last[0] - rootX) * 0.35, bottomY],
+            ],
+            radius,
+          ]);
         }
       }
     }
 
     for (const [pts, radius] of stemSpecs) {
       const isExt = pts[0][1] > 1.75;
-      const n = isExt ? 160 : 220;
-      const around = 22;
-      const path = bezier(pts.map(([x, y]) => world(x, y, STEM_DEPTH)), n);
+      const n = isExt ? 150 : 210;
+      const around = 20;
+      const path = bezier(pts.map(([px, py]) => world(px, py, STEM_DEPTH)), n);
       const tb = buildTube(path, n, radius, around);
-      const count = tb.area.length;
-      const paint = new Float32Array(count * 3);
-      const sw = new Float32Array(count);
+      const paint = new Float32Array(tb.area.length * 3);
+      const sw = new Float32Array(tb.area.length);
       for (let i = 0; i < n; i++) {
         const u = 1 - i / (n - 1);
         for (let j = 0; j < around; j++) {
@@ -796,30 +776,45 @@
       swayList.push(sw);
     }
 
-    for (const [pts, width, twist, depth] of LEAVES) {
-      const n = 140;
+    // 4 alternating folded lanceolate leaves branching gracefully outward
+    const leafSpecs = [
+      { attach: [0.55, 0.85], dir: 1, reachX: 0.40, dropY: -0.22, width: 0.033, twist: 58, depth: -0.02 },
+      { attach: [0.58, 1.33], dir: 1, reachX: 0.38, dropY: -0.30, width: 0.030, twist: -48, depth: 0.02 },
+      { attach: [0.56, 1.49], dir: -1, reachX: 0.39, dropY: -0.25, width: 0.030, twist: 40, depth: 0.03 },
+      { attach: [0.60, 1.63], dir: 1, reachX: 0.30, dropY: -0.27, width: 0.024, twist: -30, depth: 0.04 },
+    ];
+    for (const lf of leafSpecs) {
+      const [ax, ay] = lf.attach;
+      const sx = lf.dir * lf.reachX;
+      const pts = [
+        [ax, ay],
+        [ax + sx * 0.34, ay + lf.dropY * 0.36],
+        [ax + sx * 0.70, ay + lf.dropY * 0.64],
+        [ax + sx, ay + lf.dropY],
+      ];
+      const n = 136;
       const m = 16;
-      const path = bezier(pts.map(([x, y]) => world(x, y, depth)), n);
+      const path = bezier(pts.map(([px, py]) => world(px, py, lf.depth)), n);
       const grad = gradientPath(path, n);
       const grid = new Float32Array(n * m * 3);
       const col = new Float32Array(n * m * 3);
       const sw = new Float32Array(n * m);
       for (let i = 0; i < n; i++) {
-        const s = n > 1 ? i / (n - 1) : 0;
+        const s = i / (n - 1);
         const [tx, ty, tz] = normalize3(grad[i * 3], grad[i * 3 + 1], grad[i * 3 + 2]);
         const s0c = cross3([tx, ty, tz], [0, 0, 1]);
         const side0 = normalize3(s0c[0], s0c[1], s0c[2]);
         const norm0 = cross3([tx, ty, tz], side0);
-        const turn = ((twist * Math.PI) / 180) * s;
+        const turn = ((lf.twist * Math.PI) / 180) * s;
         const ct = Math.cos(turn);
         const st = Math.sin(turn);
         const side = [ct * side0[0] + st * norm0[0], ct * side0[1] + st * norm0[1], ct * side0[2] + st * norm0[2]];
         const normal = [ct * norm0[0] - st * side0[0], ct * norm0[1] - st * side0[1], ct * norm0[2] - st * side0[2]];
-        const half = width * Math.pow(Math.max(Math.sin(Math.PI * Math.pow(s, 0.8)), 0), 0.7);
+        const half = lf.width * Math.pow(Math.max(Math.sin(Math.PI * Math.pow(s, 0.8)), 0), 0.7);
         for (let j = 0; j < m; j++) {
-          const v = m > 1 ? -1 + (2 * j) / (m - 1) : 0;
+          const v = -1 + (2 * j) / (m - 1);
           const across = v * half;
-          const fold = LEAF_FOLD * Math.abs(across);
+          const fold = 0.25 * Math.abs(across);
           const idx = i * m + j;
           grid[idx * 3] = path[i * 3] + across * side[0] + fold * normal[0];
           grid[idx * 3 + 1] = path[i * 3 + 1] + across * side[1] + fold * normal[1];
@@ -846,13 +841,15 @@
       swayList.push(sw);
     }
 
+    // Silk filaments radiating smoothly from stem root through bouquet silhouette
     for (let i = 0; i < FIBERS; i++) {
-      const n = 260;
-      const tgtBase = FIBER_TARGETS[i % FIBER_TARGETS.length];
-      const target = [tgtBase[0] + rng.normal(0, 0.035), tgtBase[1] + rng.normal(0, 0.035)];
-      const root = [FIBER_ROOT[0] + rng.normal(0, 0.018), FIBER_ROOT[1]];
-      const lift = [rng.normal(0, 0.05), -rng.uniform(0.25, 0.5)];
-      const bend = [rng.normal(0, 0.10), rng.uniform(0.08, 0.3)];
+      const n = 220;
+      const spreadA = rng.uniform(-0.46, 0.40);
+      const spreadY = rng.uniform(0.45, 1.25);
+      const target = [rootX + spreadA, rootY - spreadY];
+      const root = [rootX + rng.normal(0, 0.018), rootY];
+      const lift = [rng.normal(0, 0.05), -rng.uniform(0.25, 0.50)];
+      const bend = [rng.normal(0, 0.10), rng.uniform(0.08, 0.30)];
       const depth = rng.uniform(-0.06, 0.06);
       const path = bezier([
         world(root[0], root[1], depth),
@@ -865,7 +862,7 @@
       const freq = rng.uniform(1.0, 2.6);
       const ph = rng.uniform(0, TAU);
       for (let j = 0; j < n; j++) {
-        const u = n > 1 ? j / (n - 1) : 0;
+        const u = j / (n - 1);
         const [tx, ty] = normalize3(grad[j * 3], grad[j * 3 + 1], grad[j * 3 + 2]);
         const wave = amp * Math.sin(TAU * freq * u + ph) * Math.sin(Math.PI * u);
         path[j * 3] += -ty * wave;
@@ -876,10 +873,8 @@
       const sw = new Float32Array(n);
       const baseStrength = FIBER_LIGHT * Math.pow(rng.uniform(0.15, 1.0), 1.6);
       const fCol = FIBER_COLORS[rng.choice(FIBER_CHANCE)];
-      rng.random();
-      rng.random();
       for (let j = 0; j < n; j++) {
-        const u = n > 1 ? j / (n - 1) : 0;
+        const u = j / (n - 1);
         const seg = Math.hypot(grad2[j * 3], grad2[j * 3 + 1], grad2[j * 3 + 2]);
         const area = seg * FIBER_WIDTH;
         const str = baseStrength * smoothstep(1.0, 0.75, u) * smoothstep(0.0, 0.1, u) * area;
