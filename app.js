@@ -1136,8 +1136,8 @@
     mctx.direction = isArabic ? "rtl" : "ltr";
 
     const isPortrait = aspect < 0.9;
-    const isLiliesSide = sceneId === "lilies" && aspect >= 1.15;
-    const isCenteredKoinox = sceneId && (sceneId.startsWith("koinox-") || sceneId === "love-rose" || sceneId === "photo" || sceneId === "lib");
+    const isLiliesSide = (sceneId === "lilies" || sceneId === "love-rose") && aspect >= 1.15;
+    const isCenteredKoinox = sceneId && (sceneId.startsWith("koinox-") || sceneId === "photo" || sceneId === "lib");
     const cx = isLiliesSide ? w * 0.72 : w * 0.5;
     const cy = isPortrait ? h * 0.15 : (isLiliesSide ? h * 0.45 : (isCenteredKoinox ? h * 0.16 : h * 0.45));
     const fontFamily = isArabic
