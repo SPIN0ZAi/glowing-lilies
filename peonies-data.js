@@ -1,3 +1,11 @@
+/*
+ * NOTICE (Phase 0 License Audit — Pending Author Permission / Clean-Room Replacement):
+ * Contains peony constants and thread curve coordinates ported from
+ * "Luminous Peonies" (luminous_peonies.py) by Halil Çolak (@diamondart.dev).
+ * Upstream page: https://halilcolak.com/en/kaynak-kodlar/isiktan-sakayiklar
+ * Upstream copyright notice: © 2027 Halil Çolak. All rights reserved. (No OSI open-source license published.)
+ * See THIRD_PARTY_NOTICES.md and docs/licensing/PERMISSION_REQUESTS.md.
+ */
 (() => {
   "use strict";
 

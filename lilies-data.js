@@ -1,3 +1,11 @@
+/*
+ * NOTICE (Phase 0 License Audit — Pending Author Permission / Clean-Room Replacement):
+ * Contains flower geometry constants, curve control points, and helper math ported from
+ * "Glowing Lilies" (glowing_lilies.py) by Halil Çolak (@diamondart.dev).
+ * Upstream page: https://halilcolak.com/en/kaynak-kodlar/isiyan-lilyum
+ * Upstream copyright notice: © 2027 Halil Çolak. All rights reserved. (No OSI open-source license published.)
+ * See THIRD_PARTY_NOTICES.md and docs/licensing/PERMISSION_REQUESTS.md.
+ */
 (() => {
   "use strict";
 

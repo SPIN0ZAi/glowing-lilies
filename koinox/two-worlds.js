@@ -1,6 +1,15 @@
 /*
+ * Required Notice: Copyright (c) 2026 koinoxlovesentropy (https://github.com/koinoxlovesentropy)
+ *
  * Two Worlds — WebGL2 faithful port of koinoxlovesentropy/two-worlds
- * Copyright (c) 2026 koinoxlovesentropy
+ * Source: https://github.com/koinoxlovesentropy/two-worlds
+ * Data attribution (./assets/two-worlds/): NASA (Blue Marble, Black Marble, VIIRS)
+ * and Terrain Tiles on AWS (SRTM and 3DEP terrain data courtesy of the U.S. Geological Survey).
+ *
+ * License: PolyForm Noncommercial License 1.0.0 (NOT MIT)
+ * Terms: https://polyformproject.org/licenses/noncommercial/1.0.0
+ * Full license text: ./LICENSE-POLYFORM-NC-1.0.0.txt (and ./assets/two-worlds/LICENSE)
+ * Release status: EXCLUDED from MIT release builds by default (scripts/build-release.mjs).
  */
 (function () {
   "use strict";

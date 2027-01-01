@@ -1,3 +1,10 @@
+/*
+ * NOTICE (Phase 0 License Audit — Pending Author Permission / Clean-Room Replacement):
+ * 2D Canvas CPU fallback ported from "Glowing Lilies" (glowing_lilies.py)
+ * by Halil Çolak (@diamondart.dev): https://halilcolak.com/en/kaynak-kodlar/isiyan-lilyum
+ * Upstream copyright notice: © 2027 Halil Çolak. All rights reserved. (No OSI open-source license published.)
+ * See THIRD_PARTY_NOTICES.md and docs/licensing/PERMISSION_REQUESTS.md.
+ */
 (() => {
   "use strict";
 
