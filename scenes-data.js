@@ -2457,9 +2457,17 @@
     };
   }
 
+  function registerCustomScene(meta) {
+    if (!meta || !meta.id) return;
+    if (!SCENE_CATALOG.some((s) => s.id === meta.id)) {
+      SCENE_CATALOG.push(meta);
+    }
+  }
+
   window.ScenesData = {
     SCENE_CATALOG,
     getSceneMeta,
+    registerCustomScene,
     computeFlowerCurves,
     buildSceneGeometry,
     buildSceneAura,

@@ -200,7 +200,8 @@
 
   function resolveTheme(colorKey, sceneId) {
     if (!colorKey || colorKey === "auto") {
-      const uiKey = SCENE_NATURAL_UI[sceneId] || "rose";
+      const meta = getActiveSceneMeta(sceneId);
+      const uiKey = SCENE_NATURAL_UI[sceneId] || (meta && meta.uiPalette) || "rose";
       return { ...(PALETTES[uiKey] || PALETTES.rose), hueShift: 0.0 };
     }
     return PALETTES[colorKey] || { ...PALETTES.rose, hueShift: 0.0 };
@@ -1505,6 +1506,22 @@
       );
       if (libSim) {
         sim = libSim;
+        updateStageControlPill(sim);
+        return sim;
+      }
+    }
+
+    if (window.KoinoxScenes && window.KoinoxScenes[activeSceneMeta.id]) {
+      const kSim = await window.KoinoxScenes[activeSceneMeta.id].createSimulation(
+        canvas,
+        vw,
+        vh,
+        nameCanvas,
+        theme.hueShift,
+        activeSceneMeta
+      );
+      if (kSim) {
+        sim = kSim;
         updateStageControlPill(sim);
         return sim;
       }
