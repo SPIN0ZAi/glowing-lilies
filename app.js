@@ -1529,6 +1529,26 @@
       }
     }
 
+    if (activeSceneMeta.id === "love-rose" && window.LoveRoseThree) {
+      try {
+        const threeSim = await window.LoveRoseThree.createThreeRoseSimulation(
+          canvas,
+          vw,
+          vh,
+          nameCanvas,
+          theme.hueShift,
+          rawRoseStyle
+        );
+        if (threeSim) {
+          sim = threeSim;
+          updateStageControlPill(sim);
+          return sim;
+        }
+      } catch (err) {
+        console.warn("Three.js Love Rose unavailable, falling back to WebGL2:", err);
+      }
+    }
+
     if (activeSceneMeta.id === "love-rose" && window.LoveRoseGL) {
       const rSim = window.LoveRoseGL.createLoveRoseSimulation(canvas, vw, vh, nameCanvas, theme.hueShift, rawRoseStyle);
       if (rSim) {

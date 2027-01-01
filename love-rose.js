@@ -2520,5 +2520,16 @@ void main() {
     createLoveRoseSimulation,
     ROSE_STYLE_ORDER,
     ROSE_STYLE_LABELS,
+    _shared: {
+      buildRoseGeometry,
+      getPetalCanvas: () => {
+        if (!cachedPetalCanvas) cachedPetalCanvas = createWeightedPetalCalligraphyCanvas(2048, 2048, 26, 40);
+        return cachedPetalCanvas;
+      },
+      getLeafCanvas: () => {
+        if (!cachedLeafPBRCanvas) cachedLeafPBRCanvas = createBotanicalLeafPBRCanvas(1024);
+        return cachedLeafPBRCanvas;
+      },
+    },
   };
 })();
