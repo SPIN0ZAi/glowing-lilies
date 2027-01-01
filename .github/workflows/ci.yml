@@ -40,4 +40,4 @@ jobs:
         run: |
           node scripts/check-licenses.mjs
           node scripts/build-release.mjs
-          node scripts/check-licenses.mjs --release-dir dist/release-web
+          node scripts/check-licenses.mjs --release-dir dist/release-web --strict-release

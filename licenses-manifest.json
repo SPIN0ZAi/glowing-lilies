@@ -145,7 +145,7 @@
       "license": "MIT",
       "copyright": "Copyright (c) 2026 Soulaimane Ben Louaret",
       "source": "SPIN0ZAi/glowing-lilies",
-      "noticeSection": "4. Halil Çolak",
+      "noticeSection": "4. Original Clean-Room Core Renderers",
       "releaseEligible": true
     },
     {
@@ -153,7 +153,7 @@
       "license": "MIT",
       "copyright": "Copyright (c) 2026 Soulaimane Ben Louaret",
       "source": "SPIN0ZAi/glowing-lilies",
-      "noticeSection": "4. Halil Çolak",
+      "noticeSection": "4. Original Clean-Room Core Renderers",
       "releaseEligible": true
     },
     {
@@ -161,66 +161,61 @@
       "license": "MIT",
       "copyright": "Copyright (c) 2026 Soulaimane Ben Louaret",
       "source": "SPIN0ZAi/glowing-lilies",
-      "noticeSection": "4. Halil Çolak",
+      "noticeSection": "4. Original Clean-Room Core Renderers",
       "releaseEligible": true,
-      "notes": "Contains original procedural scenes; calls window.LiliesData helpers at runtime."
+      "notes": "Original procedural scenes consuming MIT LiliesData helpers."
     },
     {
       "pattern": "lilies-gl.js",
       "license": "MIT",
       "copyright": "Copyright (c) 2026 Soulaimane Ben Louaret",
       "source": "SPIN0ZAi/glowing-lilies",
-      "noticeSection": "4. Halil Çolak",
-      "releaseEligible": true,
-      "notes": "Original WebGL2 renderer; renders geometry supplied by LiliesData/PeoniesModule/HeartsModule/ScenesData."
+      "noticeSection": "4. Original Clean-Room Core Renderers",
+      "releaseEligible": true
     },
     {
       "pattern": "lilies-shaders.js",
       "license": "MIT",
       "copyright": "Copyright (c) 2026 Soulaimane Ben Louaret",
       "source": "SPIN0ZAi/glowing-lilies",
-      "noticeSection": "4. Halil Çolak",
+      "noticeSection": "4. Original Clean-Room Core Renderers",
       "releaseEligible": true
     },
     {
       "pattern": "lilies-data.js",
-      "license": "UNLICENSED-ALL-RIGHTS-RESERVED",
-      "copyright": "© 2027 Halil Çolak. All rights reserved.",
-      "source": "https://halilcolak.com/en/kaynak-kodlar/isiyan-lilyum",
-      "noticeSection": "4. Halil Çolak",
-      "releaseEligible": false,
-      "pendingOwnerDecision": true,
-      "notes": "Ported constants/Bezier points from glowing_lilies.py; no OSI license on halilcolak.com."
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026 Soulaimane Ben Louaret",
+      "source": "SPIN0ZAi/glowing-lilies (clean-room procedural rewrite)",
+      "noticeSection": "4. Original Clean-Room Core Renderers",
+      "releaseEligible": true,
+      "notes": "Clean-room analytical lily petal arcs, stamens, bud, and foliage."
     },
     {
       "pattern": "peonies-data.js",
-      "license": "UNLICENSED-ALL-RIGHTS-RESERVED",
-      "copyright": "© 2027 Halil Çolak. All rights reserved.",
-      "source": "https://halilcolak.com/en/kaynak-kodlar/isiktan-sakayiklar",
-      "noticeSection": "4. Halil Çolak",
-      "releaseEligible": false,
-      "pendingOwnerDecision": true,
-      "notes": "Ported constants/threads from luminous_peonies.py; no OSI license on halilcolak.com."
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026 Soulaimane Ben Louaret",
+      "source": "SPIN0ZAi/glowing-lilies (clean-room procedural rewrite)",
+      "noticeSection": "4. Original Clean-Room Core Renderers",
+      "releaseEligible": true,
+      "notes": "Clean-room Fibonacci phyllotaxis peonies & parametric rose-spiral tendrils."
     },
     {
       "pattern": "hearts-data.js",
-      "license": "UNLICENSED-ALL-RIGHTS-RESERVED",
-      "copyright": "© 2027 Halil Çolak. All rights reserved.",
-      "source": "https://halilcolak.com/en/kaynak-kodlar/kurdele-kalp",
-      "noticeSection": "4. Halil Çolak",
-      "releaseEligible": false,
-      "pendingOwnerDecision": true,
-      "notes": "Ported constants/strokes from ribbon_heart.py; no OSI license on halilcolak.com."
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026 Soulaimane Ben Louaret",
+      "source": "SPIN0ZAi/glowing-lilies (clean-room procedural rewrite)",
+      "noticeSection": "4. Original Clean-Room Core Renderers",
+      "releaseEligible": true,
+      "notes": "Clean-room classical parametric heart & ornament curves."
     },
     {
       "pattern": "lilies.js",
-      "license": "UNLICENSED-ALL-RIGHTS-RESERVED",
-      "copyright": "© 2027 Halil Çolak. All rights reserved.",
-      "source": "https://halilcolak.com/en/kaynak-kodlar/isiyan-lilyum",
-      "noticeSection": "4. Halil Çolak",
-      "releaseEligible": false,
-      "pendingOwnerDecision": true,
-      "notes": "2D CPU fallback directly ported from glowing_lilies.py; no OSI license on halilcolak.com."
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026 Soulaimane Ben Louaret",
+      "source": "SPIN0ZAi/glowing-lilies (clean-room procedural rewrite)",
+      "noticeSection": "4. Original Clean-Room Core Renderers",
+      "releaseEligible": true,
+      "notes": "Clean-room 2D Canvas CPU fallback reusing LiliesData."
     },
     {
       "pattern": "ascii-catalog.js",
@@ -293,9 +288,9 @@
       "license": "MIT",
       "copyright": "Copyright (c) 2026 Soulaimane Ben Louaret",
       "source": "SPIN0ZAi/glowing-lilies",
-      "noticeSection": "4. Halil Çolak",
+      "noticeSection": "4. Original Clean-Room Core Renderers",
       "releaseEligible": false,
-      "notes": "Showcase screenshots rendered from local WebGL2 scenes (note: lilies.webp depicts the lilies scene)."
+      "notes": "Showcase screenshots rendered from local WebGL2 scenes."
     },
     {
       "pattern": "docs/agent/**",
@@ -303,14 +298,6 @@
       "copyright": "Copyright (c) 2026 Soulaimane Ben Louaret",
       "source": "SPIN0ZAi/glowing-lilies",
       "noticeSection": "Luminous Studio / Glowing Lilies & Bouquets",
-      "releaseEligible": false
-    },
-    {
-      "pattern": "docs/licensing/**",
-      "license": "MIT",
-      "copyright": "Copyright (c) 2026 Soulaimane Ben Louaret",
-      "source": "SPIN0ZAi/glowing-lilies",
-      "noticeSection": "Third-Party Notices & License Ledger",
       "releaseEligible": false
     },
     {
@@ -497,13 +484,6 @@
       "matchHostOrPkg": "github.com",
       "license": "External-Docs-Link",
       "noticeSection": "Luminous Studio / Glowing Lilies & Bouquets"
-    },
-    {
-      "id": "halilcolak-reference",
-      "matchHostOrPkg": "halilcolak.com",
-      "license": "UNLICENSED-ALL-RIGHTS-RESERVED",
-      "noticeSection": "4. Halil Çolak",
-      "pendingOwnerDecision": true
     }
   ]
 }

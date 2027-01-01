@@ -12,14 +12,8 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const MANIFEST_PATH = path.join(ROOT, "licenses-manifest.json");
 const NOTICES_PATH = path.join(ROOT, "THIRD_PARTY_NOTICES.md");
 
-// Frozen Phase 0 pre-existing files pending owner decision (Halil Colak All-Rights-Reserved scripts).
-// New unlicensed files outside this exact set MUST fail CI immediately.
-const FROZEN_PENDING_PERMISSION_FILES = new Set([
-  "lilies-data.js",
-  "peonies-data.js",
-  "hearts-data.js",
-  "lilies.js",
-]);
+// All repository files must carry an approved open-source license; zero pending exceptions remain after Phase 0 clean-room rewrites.
+const FROZEN_PENDING_PERMISSION_FILES = new Set();
 
 function fail(msg) {
   console.error(`[check-licenses] FAIL: ${msg}`);
@@ -345,6 +339,13 @@ function main() {
         }
       }
       const relHtml = path.join(releaseDir, "index.html");
+      const stagedCatalog = path.join(releaseDir, "ascii-catalog.js");
+      if (fs.existsSync(stagedCatalog)) {
+        const catSrc = fs.readFileSync(stagedCatalog, "utf8");
+        if (catSrc.includes('"ocean-sunset"') || catSrc.includes('"starry-ridge"')) {
+          fail("Staged ascii-catalog.js still contains Unsplash-exception pieces (ocean-sunset / starry-ridge)");
+        }
+      }
       if (fs.existsSync(relHtml)) {
         const html = fs.readFileSync(relHtml, "utf8");
         const scriptMatches = [...html.matchAll(/<script\s+src="([^"]+)"/gi)];

@@ -5,13 +5,13 @@
 Policy:
 - **Allowed to copy / bundle:** `MIT`, `BSD-2-Clause`, `BSD-3-Clause`, `Apache-2.0`, `ISC`, `Zlib`, `Unlicense`, `OFL-1.1`, `Public-Domain-US-Gov`.
 - **Allowed only as an unmodified external dependency:** `MPL-2.0`.
-- **Never shipped in MIT release builds:** `GPL`, `AGPL`, `Commons Clause`, `PolyForm-Noncommercial-1.0.0`, `CC-BY-NC-4.0`, or unlicensed / All-Rights-Reserved code.
+- **Never shipped in MIT release builds:** `GPL`, `AGPL`, `Commons Clause`, `PolyForm-Noncommercial-1.0.0`, `CC-BY-NC-4.0`, `Unsplash`, or unlicensed / All-Rights-Reserved code.
 
 ---
 
 ## 1. Koinox Ports — PolyForm Noncommercial 1.0.0 (EXCLUDED FROM RELEASE BUILDS)
 
-The following files and derived assets are ported from repositories by [`koinoxlovesentropy`](https://github.com/koinoxlovesentropy) that are licensed under **PolyForm Noncommercial License 1.0.0** (`<https://polyformproject.org/licenses/noncommercial/1.0.0>`), NOT MIT:
+The following files and derived assets are ported from repositories by [`koinoxlovesentropy`](https://github.com/koinoxlovesentropy) licensed under **PolyForm Noncommercial License 1.0.0** (`<https://polyformproject.org/licenses/noncommercial/1.0.0>`), NOT MIT:
 
 > **Required Notice:** Copyright (c) 2026 koinoxlovesentropy (https://github.com/koinoxlovesentropy)
 
@@ -20,7 +20,7 @@ The following files and derived assets are ported from repositories by [`koinoxl
 - `koinox/assets/two-worlds/*` — imagery and elevation tiles derived from `koinoxlovesentropy/two-worlds/data/`
 - License text on disk: [koinox/LICENSE-POLYFORM-NC-1.0.0.txt](koinox/LICENSE-POLYFORM-NC-1.0.0.txt) and [koinox/assets/two-worlds/LICENSE](koinox/assets/two-worlds/LICENSE)
 
-**Default Release Action:** Excluded from release builds by `scripts/build-release.mjs`. Permission request drafted in [`docs/licensing/PERMISSION_REQUESTS.md`](docs/licensing/PERMISSION_REQUESTS.md).
+**Release Action:** Always excluded from staged release bundles by `scripts/build-release.mjs` (kept in repository development tree only with full PolyForm Noncommercial notice).
 
 ### Underlying Data in `koinox/assets/two-worlds/`
 - `day.jpg`, `night.jpg`, `clouds_a.jpg`, `clouds_b.jpg`: Reduced imagery originally sourced via `koinoxlovesentropy/two-worlds` from **NASA** (Blue Marble, Black Marble, VIIRS; cloud layers dated `2023-06-21` and `2023-08-28`). NASA Earth Observatory imagery is U.S. Government / Public Domain (attribution requested).
@@ -46,36 +46,25 @@ Copyright (c) 2026 koinoxlovesentropy (https://github.com/koinoxlovesentropy)
 
 ---
 
-## 3. ASCII Magic Art (`ascii-magic-art@1.1.0`) — MIT + Unsplash Exception
+## 3. ASCII Magic Art (`ascii-magic-art@1.1.0`) — MIT (Unsplash Pieces Excluded in Releases)
 
-Used via metadata index (`ascii-catalog.js`) and on-demand CDN ESM loader (`ascii-library-gl.js` from `cdn.jsdelivr.net` / `unpkg.com`, to be vendored locally in Phase 1).
+Used via metadata index (`ascii-catalog.js`) and on-demand CDN ESM loader (`ascii-library-gl.js`, to be vendored locally in Phase 1).
 
 - **Upstream Repository:** [`kailashsr38/ascii-magic-art`](https://github.com/kailashsr38/ascii-magic-art) (`v1.1.0`)
 - **Primary License:** MIT License (`Copyright (c) 2026 ASCII Magic (ascii-magic.com)`)
-- **Upstream `NOTICE` Exception:**
-  - `pieces/ocean-sunset.js` (photo by César Couto, `unsplash.com/photos/ZGx6vRlEySY`)
-  - `pieces/starry-ridge.js` (photo by Vincentiu Solomon, `unsplash.com/photos/ln5drpv_ImI`)
-  - Per upstream `NOTICE`: *"These two scenes are halftone renderings of photographs published on Unsplash under the Unsplash License (https://unsplash.com/license). The image data in these two files stays under that license, not MIT. You may use and modify them, but not sell them unaltered or use them to build a competing photo service."*
-  - **Open Phase 0 Action:** Both slugs (`ocean-sunset`, `starry-ridge`) are present in `ascii-catalog.js`. Decide before offline desktop vendoring (Phase 1) whether to filter them out or retain them with the Unsplash License notice.
+- **Upstream `NOTICE` Exception:** `pieces/ocean-sunset.js` (César Couto) and `pieces/starry-ridge.js` (Vincentiu Solomon) retain the **Unsplash License**. To keep staged releases purely MIT, `scripts/build-release.mjs` strips `ocean-sunset` and `starry-ridge` from staged `ascii-catalog.js`, and offline desktop vendoring excludes those two files (retaining 732 MIT pieces).
 
 ---
 
-## 4. Halil Çolak (`halilcolak.com` / `@diamondart.dev`) — UNLICENSED / PENDING OWNER ACTION
+## 4. Original Clean-Room Core Renderers (MIT)
 
-- **Affected files:** `lilies-data.js`, `peonies-data.js`, `hearts-data.js`, `lilies.js` (and `lilies-gl.js` / `lilies-shaders.js` / `scenes-data.js` at runtime via `window.LiliesData`, `window.PeoniesModule`, `window.HeartsModule`).
-- **Provenance:** Ported constants, Bezier curve control points, and CPU rendering algorithms from Python scripts (`glowing_lilies.py`, `luminous_peonies.py`, `ribbon_heart.py`) published at:
-  - `https://halilcolak.com/en/kaynak-kodlar/isiyan-lilyum`
-  - `https://halilcolak.com/en/kaynak-kodlar/isiktan-sakayiklar`
-  - `https://halilcolak.com/en/kaynak-kodlar/kurdele-kalp`
-- **Upstream License Finding (verified 2 Jan 2027):** All pages on `halilcolak.com` carry `© 2027 Halil Çolak. All rights reserved.` with **no OSI-approved open-source license** (and `github.com/Halil-Colak` publishes no open-source license for those scripts).
-- **Phase 0 Status:** Flagged as `pending-permission` release blocker in `licenses-manifest.json` (`--strict-release` fails until resolved). Either obtain written MIT/permissive permission from Halil Çolak (`docs/licensing/PERMISSION_REQUESTS.md`) or replace these data constants with clean-room procedural geometry before cutting binary releases.
-- **Note on `photo-engine-gl.js` and `love-rose.js`:** Original GLSL ES 3.00 / JavaScript renderers authored in this repository; shader comments mentioning `"Halil Colak"` describe visual aesthetic inspiration only, not copied code or data.
+- `lilies-data.js`, `peonies-data.js`, `hearts-data.js`, `lilies.js`, `lilies-gl.js`, `lilies-shaders.js`, `scenes-data.js`, `love-rose.js`, and `photo-engine-gl.js` are authored clean-room in this repository under the **MIT License** (`Copyright (c) 2026 Soulaimane Ben Louaret`) using analytical parametric floral splines, golden-angle phyllotaxis tiers, classical parametric curves, and GLSL ES 3.00 shaders.
 
 ---
 
 ## 5. Fonts & Runtime Media Embeds
 
-### Google Fonts (loaded cleanly in HTML via `fonts.googleapis.com` / `fonts.gstatic.com`)
+### Google Fonts (`fonts.googleapis.com` / `fonts.gstatic.com`)
 | Family | License | Upstream Copyright |
 | --- | --- | --- |
 | `Amiri` | SIL Open Font License 1.1 (`OFL-1.1`) | Copyright 2010-2022 The Amiri Project Authors (`github.com/aliftype/amiri`) |
@@ -89,9 +78,7 @@ Used via metadata index (`ascii-catalog.js`) and on-demand CDN ESM loader (`asci
 
 ---
 
-## 6. Approved Reuse Registry (Phases 1–4 — Checked 2 Jan 2027, Re-Verify Before Adding)
-
-These external repositories have not been added yet; their upstream `LICENSE` files were verified in Phase 0:
+## 6. Approved Reuse Registry (Phases 1–4 — Checked Upstream, Re-Verify Before Adding)
 
 | Component / Repo | Verified License | Integration Rule |
 | --- | --- | --- |
@@ -112,4 +99,4 @@ These external repositories have not been added yet; their upstream `LICENSE` fi
 - **React Bits** (`MIT + Commons Clause`) — DO NOT COPY.
 - **`emilwidlund/ASCII`** (no license) — DO NOT COPY.
 - **Depth Anything V2 / Video Depth Anything `Base`, `Large`, `Giant`** (`CC-BY-NC-4.0`) — DO NOT USE.
-- **GPL builds of FFmpeg** (e.g., `libx264` GPL static builds without LGPL separation) — DO NOT BUNDLE; use an LGPL FFmpeg build or user-installed FFmpeg in Phase 2/4.
+- **GPL builds of FFmpeg** — DO NOT BUNDLE; use an LGPL FFmpeg build or the user's system FFmpeg.

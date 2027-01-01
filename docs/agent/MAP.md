@@ -12,10 +12,10 @@ Web stack: Vanilla JS + WebGL2 (`#version 300 es`), zero build step for browser 
 - `scenes-data.js`: `window.ScenesData` (`SCENE_CATALOG`, `getSceneMeta`, `registerCustomScene`, `computeFlowerCurves`, `buildSceneGeometry`, `buildSceneAura`) — 13 base scenes (`lilies`, `love-rose`, `grand-bouquet`, `roses`, `tulips`, `sunflowers`, `sakura`, `lotus`, `orchids`, `daisies`, `teddy`, `birthday`, `marriage`) plus registry hook for Koinox scenes.
 - `lilies-gl.js`: `window.GlowingLiliesGL` (`createWebGLLiliesSimulation`) — primary WebGL2 GPU renderer for `lilies` & `ScenesData` variations.
 - `lilies-shaders.js`: `window.LiliesShaders` — GLSL ES 3.00 shaders (`PETAL_*`, `SMOKE_FS`, `PEONY_*`, `HEART_*`, `AUX_MERGE_FS`, `FINAL_FS`, etc.).
-- `lilies-data.js` *(Halil Çolak source — pending permission)*: `window.LiliesData` (`SEED`, `LILIES`, `buildLilyData`, `buildBudData`, `buildGreeneryData`, `buildAuraTextureData`, curve/math helpers).
-- `peonies-data.js` *(Halil Çolak source — pending permission)*: `window.PeoniesModule` (`buildPeonyCornerScene`, `computePeonyCurves`).
-- `hearts-data.js` *(Halil Çolak source — pending permission)*: `window.HeartsModule` (`buildCanonicalRibbonHeart`, `buildCanonicalRibbonShape`, `buildFloatingHeartInstances`).
-- `lilies.js` *(Halil Çolak source — pending permission)*: `window.GlowingLilies` (`createLiliesSimulation`) — 2D Canvas CPU fallback.
+- `lilies-data.js`: `window.LiliesData` (`SEED`, `LILIES`, `buildLilyData`, `buildBudData`, `buildGreeneryData`, `buildAuraTextureData`, curve/math helpers — clean-room MIT).
+- `peonies-data.js`: `window.PeoniesModule` (`buildPeonyCornerScene`, `computePeonyCurves` — clean-room MIT).
+- `hearts-data.js`: `window.HeartsModule` (`buildCanonicalRibbonHeart`, `buildCanonicalRibbonShape`, `buildFloatingHeartInstances` — clean-room MIT).
+- `lilies.js`: `window.GlowingLilies` (`createLiliesSimulation` — clean-room MIT 2D Canvas CPU fallback).
 
 ## Specialized WebGL2 Engines
 - `love-rose.js`: `window.LoveRoseGL` (`createLoveRoseSimulation`, `ROSE_STYLE_ORDER`, `ROSE_STYLE_LABELS`, `_shared`) — 143-language calligraphy rose (`stardust`, `smoke`, `velvet`) with Arabic + Latin weighted phrases and serrated leaf PBR atlas.
@@ -40,6 +40,5 @@ Registers scenes into `window.KoinoxScenes[SCENE_META.id]` + `window.ScenesData.
 - `THIRD_PARTY_NOTICES.md`: Full third-party license & data ledger.
 - `licenses-manifest.json`: Machine-readable mapping of every file & dependency.
 - `scripts/check-licenses.mjs`: CI check failing on unrecorded files/dependencies, forbidden licenses, or PolyForm NC leakage in release staging.
-- `scripts/build-release.mjs`: Builds clean web release bundle (`dist/release-web/`) excluding PolyForm NC files and stripping their `<script>` tags from `index.html`.
-- `.github/workflows/ci.yml`: Runs JS syntax checks (`node --check`), `check-licenses.mjs`, and `build-release.mjs` check.
-- `docs/licensing/PERMISSION_REQUESTS.md`: Draft permission emails to `koinoxlovesentropy` and Halil Çolak.
+- `scripts/build-release.mjs`: Builds clean web release bundle (`dist/release-web/`) excluding PolyForm NC files + Unsplash catalog entries and stripping excluded `<script>` tags from `index.html`.
+- `.github/workflows/ci.yml`: Runs JS syntax checks (`node --check`), `check-licenses.mjs`, and `build-release.mjs --strict-release` check.

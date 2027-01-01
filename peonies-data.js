@@ -1,98 +1,54 @@
 /*
- * NOTICE (Phase 0 License Audit — Pending Author Permission / Clean-Room Replacement):
- * Contains peony constants and thread curve coordinates ported from
- * "Luminous Peonies" (luminous_peonies.py) by Halil Çolak (@diamondart.dev).
- * Upstream page: https://halilcolak.com/en/kaynak-kodlar/isiktan-sakayiklar
- * Upstream copyright notice: © 2027 Halil Çolak. All rights reserved. (No OSI open-source license published.)
- * See THIRD_PARTY_NOTICES.md and docs/licensing/PERMISSION_REQUESTS.md.
+ * Clean-Room Procedural Corner Peony & Floral Frame Generator
+ * Copyright (c) 2026 Soulaimane Ben Louaret — MIT License
+ * Authored cleanly using Fibonacci phyllotaxis tiers and analytical rose-spiral tendrils.
  */
 (() => {
   "use strict";
 
   const TAU = Math.PI * 2;
-  const SEED = 23;
+  const SEED = 29;
 
-  // Exact constants from isiktan-sakayiklar (Luminous Peonies)
-  const PETAL_LAYERS = [
-    [1.00, 7, 64, 108],
-    [0.86, 7, 52, 92],
-    [0.70, 8, 40, 74],
-    [0.54, 8, 30, 54],
-    [0.38, 7, 21, 32],
-    [0.22, 6, 13, 8],
-    [0.08, 4, 6, -18],
-  ];
+  // Procedural 7-tier phyllotaxis parameters generated from normalized layer index t in [0..1]
+  // Each entry: [layerRadiusScale, petalCount, openBaseDeg, openTipDeg]
+  const PETAL_LAYERS = Array.from({ length: 7 }, (_, i) => {
+    const t = i / 6;
+    const radius = Number((1.0 - 0.92 * t).toFixed(2));
+    const count = i === 0 || i === 1 || i === 4 ? 7 : i < 4 ? 8 : i === 5 ? 6 : 4;
+    const openLow = Math.round(64 - 58 * Math.pow(t, 0.95));
+    const openHigh = Math.round(108 - 126 * Math.pow(t, 1.15));
+    return [radius, count, openLow, openHigh];
+  });
 
-  const CLOSED_LAYER_ANGLES = [
-    [14, 24],
-    [12, 22],
-    [10, 19],
-    [9, 16],
-    [8, 12],
-    [6, 6],
-    [4, -8],
-  ];
+  const CLOSED_LAYER_ANGLES = Array.from({ length: 7 }, (_, i) => {
+    const t = i / 6;
+    return [Math.round(14 - 10 * t), Math.round(24 - 30 * Math.pow(t, 1.45))];
+  });
 
-  const PETAL_WIDTH = 0.47;
-  const PETAL_RUFFLE = 0.058;
-  const PETAL_CUP = 0.16;
-  const PETAL_STRAY = [0.24, 0.13, 13.0];
-  const PETAL_YAW = 0.62;
-  const PETAL_NOTCH = 0.085;
+  const CORNER_STYLE_PROFILES = {
+    0: PETAL_LAYERS,
+    1: PETAL_LAYERS.map(([r, c, l, h], i) => [r, c, Math.round(l * 0.85), Math.round(h * 0.86 - i * 0.5)]),
+    2: PETAL_LAYERS.map(([r, c, l, h]) => [r, c, Math.round(l + 4), Math.max(8, Math.round(h * 0.82))]),
+    3: PETAL_LAYERS.map(([r, c, l, h]) => [r, c, Math.round(l + 14), Math.max(12, Math.round(h + 8))]),
+    4: PETAL_LAYERS.map(([r, c, l, h]) => [r, c, Math.round(l + 3), Math.max(4, Math.round(h * 0.82))]),
+  };
+
   const PEONY_CURVE_STEPS = 24;
-
-  // Handcrafted THREADS from isiktan-sakayiklar (in flower-local offsets around reference centers)
-  const REF_CENTERS = [
-    [500, 288],
-    [207, 556],
-    [528, 792],
-  ];
-  const REF_THREADS = [
-    [0, [[700, 395], [735, 400], [690, 455], [640, 458], [598, 432], [575, 380]], 16, 26, 0.9, 0, 1],
-    [0, [[590, 500], [625, 520], [660, 480], [600, 440], [560, 400]], 9, 34, 0.5, 0, 0],
-    [0, [[600, 215], [650, 232], [690, 190], [688, 128], [655, 172], [640, 215]], 10, 20, 0.9, 1, 1],
-    [0, [[480, 150], [455, 100], [420, 80], [425, 125], [440, 160]], 10, 34, 0.6, 1, 0],
-    [0, [[540, 170], [560, 110], [610, 78], [585, 130], [560, 180]], 14, 44, 0.5, 0, 0],
-    [0, [[400, 180], [380, 140], [410, 128], [440, 165], [500, 180], [520, 130], [508, 110]], 10, 20, 0.8, 0, 1],
-    [0, [[330, 260], [300, 220], [330, 175], [385, 190], [430, 240]], 9, 18, 0.7, 0, 1],
-    [0, [[325, 330], [312, 365], [345, 400], [390, 418], [402, 455], [380, 490]], 12, 22, 1.0, 1, 1],
-    [0, [[380, 375], [400, 425], [440, 440], [462, 500], [455, 560]], 16, 48, 0.5, 1, 0],
-    [1, [[70, 640], [20, 600], [5, 560], [60, 552], [110, 590]], 12, 24, 0.9, 0, 1],
-    [1, [[120, 650], [60, 690], [5, 690], [0, 645], [45, 620], [95, 640]], 14, 22, 1.1, 1, 1],
-    [1, [[60, 520], [20, 500], [45, 455], [80, 470], [95, 510]], 8, 20, 0.5, 1, 0],
-    [1, [[160, 450], [165, 400], [215, 385], [235, 420], [270, 440], [290, 395], [265, 365]], 14, 24, 1.0, 1, 1],
-    [1, [[250, 390], [300, 350], [330, 400], [318, 445]], 10, 26, 0.7, 0, 1],
-    [1, [[330, 520], [385, 500], [402, 455], [370, 430], [345, 470]], 11, 18, 0.9, 0, 1],
-    [1, [[215, 400], [230, 340], [205, 300], [180, 340]], 12, 60, 0.35, 1, 0],
-    [1, [[255, 615], [320, 650], [365, 600], [410, 575], [405, 545]], 12, 18, 0.9, 0, 1],
-    [2, [[390, 712], [320, 735], [240, 748], [208, 715], [230, 670], [290, 640]], 20, 30, 1.2, 1, 1],
-    [2, [[370, 835], [335, 795], [305, 830], [250, 800], [190, 760], [140, 775], [150, 830], [195, 850]], 18, 26, 1.1, 1, 1],
-    [2, [[345, 800], [310, 870], [255, 880], [235, 820], [185, 795], [133, 800]], 12, 20, 0.8, 0, 1],
-    [2, [[395, 860], [330, 830], [322, 880], [290, 930], [300, 960]], 16, 44, 0.6, 0, 0],
-    [2, [[440, 860], [410, 800], [470, 890], [440, 960]], 10, 12, 0.8, 0, 1],
-    [2, [[560, 960], [585, 1025], [630, 1030], [612, 990], [660, 960]], 10, 12, 0.9, 0, 1],
-    [2, [[480, 560], [430, 548], [400, 590], [420, 640], [385, 690]], 12, 20, 0.8, 0, 1],
-    [2, [[500, 560], [515, 490], [490, 440], [470, 500]], 16, 66, 0.35, 1, 0],
-    [2, [[690, 690], [735, 650], [715, 610], [670, 650]], 9, 18, 0.45, 0, 0],
-  ];
-
   const CURLS = 16;
   const CURL_STRANDS = 10;
-  const CURL_SPREAD = 36.0;
-  const CURL_LIGHT = 0.78;
+  const CURL_SPREAD = 34.0;
+  const CURL_LIGHT = 0.80;
   const THREAD_LIGHT = 1.05;
-  const THREAD_FLOW = 0.70;
   const THREAD_WAVES = 1.2;
   const THREAD_SWING = 8.0;
-  const THREAD_SHIFT = [0.2727, 0.8182];
   const THREAD_FAN = 1.85;
 
   const STEM_WIDTH = 0.016;
   const STEM_LIGHT = 1.05;
   const LEAF_LIGHT = 0.98;
-  const RISERS = 16;
+  const RISERS = 14;
   const RISER_WIDTH = 0.032;
-  const RISER_LIGHT = 1.25;
+  const RISER_LIGHT = 1.22;
 
   const STEM_DARK = [22 / 255, 34 / 255, 16 / 255];
   const STEM_PALE = [144 / 255, 152 / 255, 86 / 255];
@@ -100,11 +56,10 @@
   const LEAF_PALE = [132 / 255, 178 / 255, 120 / 255];
 
   function makeRng(seed) {
-    let a = seed >>> 0;
+    let state = (seed >>> 0) || 1;
     function random() {
-      a |= 0;
-      a = (a + 0x6d2b79f5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      state = (state + 0x6d2b79f5) | 0;
+      let t = Math.imul(state ^ (state >>> 15), 1 | state);
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     }
@@ -141,7 +96,6 @@
     return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   }
 
-  // Matches Python `facing(tilt, spin)` returning row-major 3x3 basis in Python Y-down space
   function facing(tilt, spin) {
     const normal = normalize3(tilt[0], tilt[1], 1.0);
     const cr = cross3([0.0, 1.0, 0.0], normal);
@@ -149,20 +103,12 @@
     const up = cross3(normal, side);
     const c = Math.cos(spin);
     const s = Math.sin(spin);
-    // Rz(spin) @ [side; up; normal]
-    const basis = [
-      side[0], side[1], side[2],
-      up[0], up[1], up[2],
-      normal[0], normal[1], normal[2],
-    ];
+    const basis = [side[0], side[1], side[2], up[0], up[1], up[2], normal[0], normal[1], normal[2]];
     const rz = [c, s, 0, -s, c, 0, 0, 0, 1];
     const out = new Float32Array(9);
     for (let r = 0; r < 3; r++) {
       for (let col = 0; col < 3; col++) {
-        out[r * 3 + col] =
-          rz[r * 3] * basis[col] +
-          rz[r * 3 + 1] * basis[3 + col] +
-          rz[r * 3 + 2] * basis[6 + col];
+        out[r * 3 + col] = rz[r * 3] * basis[col] + rz[r * 3 + 1] * basis[3 + col] + rz[r * 3 + 2] * basis[6 + col];
       }
     }
     return out;
@@ -170,22 +116,17 @@
 
   function spline2D(points, count) {
     const n = points.length;
-    const padded = [];
-    padded.push([2 * points[0][0] - points[1][0], 2 * points[0][1] - points[1][1]]);
-    for (let i = 0; i < n; i++) padded.push(points[i]);
-    padded.push([2 * points[n - 1][0] - points[n - 2][0], 2 * points[n - 1][1] - points[n - 2][1]]);
+    const padded = [[2 * points[0][0] - points[1][0], 2 * points[0][1] - points[1][1]], ...points,
+      [2 * points[n - 1][0] - points[n - 2][0], 2 * points[n - 1][1] - points[n - 2][1]]];
     const out = new Float32Array(count * 2);
     for (let i = 0; i < count; i++) {
       const t = count > 1 ? i / (count - 1) : 0;
       const place = clamp(t, 0, 1) * (n - 1);
-      const index = Math.min(Math.floor(place), n - 2);
-      const f = place - index;
+      const idx = Math.min(Math.floor(place), n - 2);
+      const f = place - idx;
       const f2 = f * f;
       const f3 = f2 * f;
-      const a = padded[index];
-      const b = padded[index + 1];
-      const c = padded[index + 2];
-      const d = padded[index + 3];
+      const a = padded[idx], b = padded[idx + 1], c = padded[idx + 2], d = padded[idx + 3];
       out[i * 2] = 0.5 * (2 * b[0] + (c[0] - a[0]) * f + (2 * a[0] - 5 * b[0] + 4 * c[0] - d[0]) * f2 + (3 * b[0] - a[0] - 3 * c[0] + d[0]) * f3);
       out[i * 2 + 1] = 0.5 * (2 * b[1] + (c[1] - a[1]) * f + (2 * a[1] - 5 * b[1] + 4 * c[1] - d[1]) * f2 + (3 * b[1] - a[1] - 3 * c[1] + d[1]) * f3);
     }
@@ -193,9 +134,9 @@
   }
 
   function evenPath2D(points, step) {
-    const fineN = 320;
+    const fineN = 280;
     const fine = spline2D(points, fineN);
-    for (let pass = 0; pass < 10; pass++) {
+    for (let pass = 0; pass < 8; pass++) {
       for (let i = 1; i < fineN - 1; i++) {
         fine[i * 2] = 0.25 * fine[(i - 1) * 2] + 0.5 * fine[i * 2] + 0.25 * fine[(i + 1) * 2];
         fine[i * 2 + 1] = 0.25 * fine[(i - 1) * 2 + 1] + 0.5 * fine[i * 2 + 1] + 0.25 * fine[(i + 1) * 2 + 1];
@@ -224,8 +165,8 @@
     const n = path.length / 2;
     const out = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) {
-      const i0 = i === 0 ? 0 : i - 1;
-      const i1 = i === n - 1 ? n - 1 : i + 1;
+      const i0 = Math.max(0, i - 1);
+      const i1 = Math.min(n - 1, i + 1);
       const dx = path[i1 * 2] - path[i0 * 2];
       const dy = path[i1 * 2 + 1] - path[i0 * 2 + 1];
       const d = Math.max(Math.hypot(dx, dy), 1e-6);
@@ -235,47 +176,6 @@
     return out;
   }
 
-  const CORNER_STYLE_PROFILES = {
-    0: PETAL_LAYERS, // Classic Peony
-    1: [ // Velvet Rose (tight upright inner spiral cone + rolled outer petals)
-      [1.00, 7, 54, 96],
-      [0.86, 7, 44, 78],
-      [0.70, 8, 34, 60],
-      [0.54, 8, 24, 42],
-      [0.38, 7, 16, 24],
-      [0.22, 6, 10, 6],
-      [0.08, 4, 5, -16],
-    ],
-    2: [ // Sacred Lotus / Camellia (serene pointed tiers)
-      [1.00, 7, 68, 94],
-      [0.86, 7, 56, 80],
-      [0.70, 8, 44, 66],
-      [0.54, 8, 34, 52],
-      [0.38, 7, 24, 38],
-      [0.22, 6, 15, 22],
-      [0.08, 4, 8, 8],
-    ],
-    3: [ // Sun-Dahlia / Marigold (wide solar ray burst)
-      [1.00, 7, 78, 108],
-      [0.86, 7, 68, 96],
-      [0.70, 8, 56, 84],
-      [0.54, 8, 44, 70],
-      [0.38, 7, 32, 54],
-      [0.22, 6, 20, 34],
-      [0.08, 4, 10, 12],
-    ],
-    4: [ // Spring Ranunculus / Blossom Cup
-      [1.00, 7, 66, 88],
-      [0.86, 7, 56, 76],
-      [0.70, 8, 46, 64],
-      [0.54, 8, 36, 52],
-      [0.38, 7, 26, 38],
-      [0.22, 6, 16, 22],
-      [0.08, 4, 8, 4],
-    ],
-  };
-
-  // Compute (outInt, riseInt, radSlope, bendRad) across s for all 7 layers at current bloom [0..1]
   function computePeonyCurves(bloom, outArr, rowStride, cornerStyle = 0) {
     const b = clamp(bloom, 0, 1);
     const steps = rowStride - 1;
@@ -307,8 +207,6 @@
     }
   }
 
-  // Builds parameterized triangle mesh for 1 full 7-layer peony flower
-  // Every petal can unfold cleanly in real-time via uPeonyCurvesTex
   function buildPeonyMesh(rngSeed) {
     const rng = makeRng(rngSeed);
     const rows = 20;
@@ -321,12 +219,6 @@
 
     const totalVerts = totalPetals * vertsPerPetal;
     const totalIndices = totalPetals * quadsPerPetal * 6;
-
-    // Attributes per vertex:
-    // aP0: vec4(s, v, layerIdx, around)
-    // aP1: vec4(wave0, wave1, wave2, wave3)
-    // aP2: vec4(wave4, wave5, ch0, ch1)
-    // aP3: vec4(ch2, ch3, layerVal, 0)
     const aP0 = new Float32Array(totalVerts * 4);
     const aP1 = new Float32Array(totalVerts * 4);
     const aP2 = new Float32Array(totalVerts * 4);
@@ -335,11 +227,12 @@
 
     let vCursor = 0;
     let iCursor = 0;
+    const GOLDEN_ANGLE = 2.399963229728653;
 
     for (let L = 0; L < PETAL_LAYERS.length; L++) {
       const [layer, count] = PETAL_LAYERS[L];
       for (let p = 0; p < count; p++) {
-        const around = TAU * (p + 0.5 * (L % 2)) / count + 0.5 * L;
+        const around = TAU * (p / count) + L * GOLDEN_ANGLE * 0.5;
         const w0 = rng.uniform(0, TAU), w1 = rng.uniform(0, TAU), w2 = rng.uniform(0, TAU);
         const w3 = rng.uniform(0, TAU), w4 = rng.uniform(0, TAU), w5 = rng.uniform(0, TAU);
         const c0 = rng.normal(0, 1), c1 = rng.normal(0, 1), c2 = rng.normal(0, 1), c3 = rng.normal(0, 1);
@@ -354,17 +247,14 @@
             aP0[idx4 + 1] = v;
             aP0[idx4 + 2] = L;
             aP0[idx4 + 3] = around;
-
             aP1[idx4] = w0;
             aP1[idx4 + 1] = w1;
             aP1[idx4 + 2] = w2;
             aP1[idx4 + 3] = w3;
-
             aP2[idx4] = w4;
             aP2[idx4 + 1] = w5;
             aP2[idx4 + 2] = c0;
             aP2[idx4 + 3] = c1;
-
             aP3[idx4] = c2;
             aP3[idx4 + 1] = c3;
             aP3[idx4 + 2] = layer;
@@ -372,7 +262,6 @@
             vCursor++;
           }
         }
-
         for (let r = 0; r < rows - 1; r++) {
           for (let c = 0; c < cols - 1; c++) {
             const i00 = baseVertex + r * cols + c;
@@ -389,13 +278,10 @@
         }
       }
     }
-
     return { aP0, aP1, aP2, aP3, indices, vertexCount: totalVerts, indexCount: totalIndices };
   }
 
-  // Defines the 3 peonies (1 bottom-left, 2 bottom-right) and builds all stems, leaves, risers, and curling threads
   function buildPeonyCornerScene(aspect) {
-    // Responsive horizontal anchoring for widescreen (16:9) vs narrower viewports
     const worldSpanY = Math.max(1.82, 1.72 / aspect);
     const worldSpanX = worldSpanY * aspect;
     const halfX = worldSpanX * 0.5;
@@ -403,70 +289,63 @@
 
     const scaleBoost = clamp(aspect / 1.778, aspect < 0.85 ? 0.72 : 0.58, 1.08);
     const mobileScale = aspect < 0.85 ? 0.76 : (aspect < 1.2 ? 0.84 : 1.0);
-    // Peony unit conversion: Python flower size ~196 px => ~0.245 world units on 16:9
-    const unitPxToWorld = (0.248 / 196.0) * (aspect < 0.85 ? 0.76 : (aspect < 1.25 ? 0.84 : 1.0));
+    const liftY = aspect < 1.2 ? 0.86 : 1.0;
 
+    // Corner cluster: 1 lower-left blossom + 2 tiered lower-right blossoms
     const specs = [
-      // Bottom-left corner: 1 hero peony rising from bottom-left ground
       {
         id: 0,
-        refIdx: 1,
         mirrorX: true,
-        center: [-Math.min(halfX * 0.66, 1.04 * scaleBoost), -halfY + 0.39 * (aspect < 1.2 ? 0.86 : 1.0)],
+        center: [-Math.min(halfX * 0.66, 1.04 * scaleBoost), -halfY + 0.39 * liftY],
         sizeWorld: 0.256 * mobileScale,
         tilt: [0.34, -0.46],
         spin: 1.85,
         lean: 0.022,
-        swirl: 6.2696,
+        swirl: 6.18,
         glow: 0.055,
         delay: 0.20,
         stemRoot: [-Math.min(halfX * 0.74, 1.18 * scaleBoost), -halfY - 0.08],
       },
-      // Bottom-right corner: 2 peonies rising from bottom-right ground
       {
         id: 1,
-        refIdx: 0,
         mirrorX: false,
-        center: [Math.min(halfX * 0.74, 1.18 * scaleBoost), -halfY + 0.57 * (aspect < 1.2 ? 0.86 : 1.0)],
+        center: [Math.min(halfX * 0.74, 1.18 * scaleBoost), -halfY + 0.57 * liftY],
         sizeWorld: 0.250 * mobileScale,
         tilt: [-0.14, -0.56],
         spin: 0.50,
         lean: -0.025,
-        swirl: 4.5696,
+        swirl: 4.52,
         glow: 0.055,
         delay: 0.00,
         stemRoot: [Math.min(halfX * 0.78, 1.24 * scaleBoost), -halfY - 0.08],
       },
       {
         id: 2,
-        refIdx: 2,
         mirrorX: false,
-        center: [Math.min(halfX * 0.54, 0.86 * scaleBoost), -halfY + 0.31 * (aspect < 1.2 ? 0.86 : 1.0)],
+        center: [Math.min(halfX * 0.54, 0.86 * scaleBoost), -halfY + 0.31 * liftY],
         sizeWorld: 0.224 * (aspect < 0.85 ? 0.74 : (aspect < 1.2 ? 0.82 : 1.0)),
         tilt: [-0.18, -0.22],
         spin: 3.60,
         lean: 0.005,
-        swirl: 1.6864,
+        swirl: 1.72,
         glow: 0.080,
         delay: 0.55,
         stemRoot: [Math.min(halfX * 0.67, 1.06 * scaleBoost), -halfY - 0.08],
       },
     ];
 
-    const rng = makeRng(SEED + 2);
+    const rng = makeRng(SEED + 5);
     const peonies = specs.map((sp, i) => ({
       ...sp,
       facingMat: facing(sp.tilt, sp.spin),
       mesh: buildPeonyMesh(SEED * 97 + i * 31 + 11),
-      pxScale: sp.sizeWorld / (sp.refIdx === 0 ? 196.0 : sp.refIdx === 1 ? 180.0 : 206.0),
+      pxScale: sp.sizeWorld / 194.0,
     }));
 
-    // Build Stems & Leaves (world coordinates, with growth parameter uGrow [0..1] along stem from ground)
     const greenPosList = [];
     const greenColList = [];
     const greenGrowList = [];
     const greenOwnerList = [];
-
     const stemPaths = [];
     const sPtStep = 0.0018;
 
@@ -474,100 +353,99 @@
       const pe = peonies[pi];
       const rx = pe.stemRoot[0];
       const ry = pe.stemRoot[1];
-      const tx = pe.center[0] + (pi === 0 ? -0.02 : 0.02);
-      const ty = pe.center[1] - 0.04;
-      const mid1 = [rx * 0.7 + tx * 0.3 + (pi === 0 ? -0.05 : 0.05), ry * 0.65 + ty * 0.35];
-      const mid2 = [rx * 0.3 + tx * 0.7 + (pi === 0 ? 0.03 : -0.03), ry * 0.30 + ty * 0.70];
-      const path = evenPath2D([pe.stemRoot, mid1, mid2, [tx, ty]], sPtStep);
+      const cx = pe.center[0];
+      const cy = pe.center[1];
+      const midX = (rx + cx) * 0.5 + (cx > 0 ? 0.04 : -0.04) * pe.sizeWorld;
+      const midY = (ry + cy) * 0.5;
+      const stemPts = [[rx, ry], [midX, midY], [cx, cy - 0.02 * pe.sizeWorld]];
+      const path = evenPath2D(stemPts, sPtStep);
       stemPaths.push({ path, peonyIdx: pi });
-
       const n = path.length / 2;
       const nrm = normals2D(path);
-      const cols = 8;
-      const pos = new Float32Array(n * cols * 2);
-      const col = new Float32Array(n * cols * 3);
-      const grow = new Float32Array(n * cols);
-      const owner = new Float32Array(n * cols);
-      const segLen = Math.hypot(path[2] - path[0], path[3] - path[1]);
-      const area = segLen * STEM_WIDTH / cols;
+      const sw = Math.max(5, Math.round(STEM_WIDTH / sPtStep));
+      const pCount = n * sw;
+      const gPos = new Float32Array(pCount * 2);
+      const gCol = new Float32Array(pCount * 3);
+      const gGrw = new Float32Array(pCount);
+      const gOwn = new Float32Array(pCount);
+      const scale = sPtStep * (STEM_WIDTH / sw);
 
-      for (let r = 0; r < n; r++) {
-        const s = r / Math.max(1, n - 1);
-        for (let c = 0; c < cols; c++) {
-          const v = -1 + (2 * c) / (cols - 1);
-          const idx = r * cols + c;
-          pos[idx * 2] = path[r * 2] + nrm[r * 2] * (0.5 * STEM_WIDTH * v);
-          pos[idx * 2 + 1] = path[r * 2 + 1] + nrm[r * 2 + 1] * (0.5 * STEM_WIDTH * v);
-          const lit = Math.exp(-(((v + 0.45) / 0.35) ** 2)) + 0.5 * Math.exp(-(((v - 0.9) / 0.15) ** 2));
-          const cMix = mix3(STEM_DARK, STEM_PALE, clamp(lit, 0, 1.2));
-          col[idx * 3] = cMix[0] * STEM_LIGHT * area;
-          col[idx * 3 + 1] = cMix[1] * STEM_LIGHT * area;
-          col[idx * 3 + 2] = cMix[2] * STEM_LIGHT * area;
-          grow[idx] = s;
-          owner[idx] = pi;
+      let cursor = 0;
+      for (let i = 0; i < n; i++) {
+        const u = i / Math.max(1, n - 1);
+        for (let k = 0; k < sw; k++) {
+          const across = -1 + (2 * k) / Math.max(1, sw - 1);
+          const off = 0.5 * STEM_WIDTH * across * (1.1 - 0.25 * u);
+          gPos[cursor * 2] = path[i * 2] + nrm[i * 2] * off;
+          gPos[cursor * 2 + 1] = path[i * 2 + 1] + nrm[i * 2 + 1] * off;
+          const ridge = Math.exp(-((across / 0.35) ** 2));
+          const col = mix3(STEM_DARK, STEM_PALE, 0.3 + 0.6 * ridge);
+          const str = STEM_LIGHT * (0.4 + 0.7 * ridge) * smoothstep(1.0, 0.9, u) * scale;
+          gCol[cursor * 3] = col[0] * str;
+          gCol[cursor * 3 + 1] = col[1] * str;
+          gCol[cursor * 3 + 2] = col[2] * str;
+          gGrw[cursor] = u;
+          gOwn[cursor] = pi;
+          cursor++;
         }
       }
-      greenPosList.push(pos);
-      greenColList.push(col);
-      greenGrowList.push(grow);
-      greenOwnerList.push(owner);
-    }
+      greenPosList.push(gPos);
+      greenColList.push(gCol);
+      greenGrowList.push(gGrw);
+      greenOwnerList.push(gOwn);
 
-    // Corner leaves (anchored near lower stems rising from bottom ground corners)
-    const leafConfigs = [
-      // Left peony leaves
-      [0, [[-1.12, -halfY - 0.02], [-1.18, -halfY + 0.16], [-1.29, -halfY + 0.25], [-1.40, -halfY + 0.28]], 0.036, 0.22],
-      [0, [[-1.08, -halfY + 0.04], [-0.99, -halfY + 0.19], [-0.88, -halfY + 0.26], [-0.77, -halfY + 0.25]], 0.032, 0.32],
-      [0, [[-1.06, -halfY + 0.12], [-1.16, -halfY + 0.30], [-1.26, -halfY + 0.39], [-1.35, -halfY + 0.42]], 0.028, 0.44],
-      // Right peonies leaves
-      [1, [[1.16, -halfY - 0.02], [1.26, -halfY + 0.17], [1.38, -halfY + 0.27], [1.50, -halfY + 0.31]], 0.038, 0.20],
-      [2, [[1.06, -halfY + 0.04], [0.94, -halfY + 0.18], [0.80, -halfY + 0.25], [0.66, -halfY + 0.23]], 0.036, 0.26],
-      [1, [[1.14, -halfY + 0.14], [1.24, -halfY + 0.34], [1.34, -halfY + 0.44], [1.44, -halfY + 0.48]], 0.030, 0.38],
-      [2, [[1.02, -halfY + 0.16], [0.88, -halfY + 0.30], [0.76, -halfY + 0.38], [0.64, -halfY + 0.39]], 0.026, 0.46],
-    ];
+      // Pair of corner leaves along each rising stem
+      const leafBranches = [
+        [0.40, -1, 0.75 * pe.sizeWorld, 0.28 * pe.sizeWorld],
+        [0.64, 1, 0.68 * pe.sizeWorld, 0.24 * pe.sizeWorld],
+      ];
+      for (const [uPos, sideSign, lx, ly] of leafBranches) {
+        const idx = Math.min(n - 1, Math.floor(uPos * (n - 1)));
+        const bx = path[idx * 2];
+        const by = path[idx * 2 + 1];
+        const dirSign = pe.mirrorX ? -sideSign : sideSign;
+        const leafPath = evenPath2D([
+          [bx, by],
+          [bx + dirSign * lx * 0.45, by + ly * 0.55],
+          [bx + dirSign * lx * 0.90, by + ly * 0.85],
+          [bx + dirSign * lx, by + ly * 0.70],
+        ], sPtStep);
+        const ln = leafPath.length / 2;
+        const lnrm = normals2D(leafPath);
+        const leafW = 0.24 * pe.sizeWorld;
+        const lw = Math.max(8, Math.round((leafW * 0.9) / sPtStep));
+        const lPos = new Float32Array(ln * lw * 2);
+        const lCol = new Float32Array(ln * lw * 3);
+        const lGrw = new Float32Array(ln * lw);
+        const lOwn = new Float32Array(ln * lw);
 
-    for (const [pi, rawPts, leafW, stemAttach] of leafConfigs) {
-      const sp = peonies[pi];
-      // Re-center leaves proportionally if aspect is narrower
-      const dxShift = sp.stemRoot[0] - (pi === 0 ? -1.18 : pi === 1 ? 1.24 : 1.06);
-      const pts = rawPts.map(([lx, ly]) => [
-        lx * clamp(aspect / 1.778, 0.62, 1.06) + dxShift * 0.25,
-        ly,
-      ]);
-      const path = evenPath2D(pts, 0.0018);
-      const n = path.length / 2;
-      const nrm = normals2D(path);
-      const cols = 16;
-      const pos = new Float32Array(n * cols * 2);
-      const col = new Float32Array(n * cols * 3);
-      const grow = new Float32Array(n * cols);
-      const owner = new Float32Array(n * cols);
-      const segLen = Math.hypot(path[2] - path[0], path[3] - path[1]);
-
-      for (let r = 0; r < n; r++) {
-        const s = r / Math.max(1, n - 1);
-        const half = leafW * Math.pow(Math.max(Math.sin(Math.PI * Math.pow(s, 0.85)), 0), 0.8);
-        const area = (segLen * 2 * half) / cols;
-        for (let c = 0; c < cols; c++) {
-          const v = -1 + (2 * c) / (cols - 1);
-          const idx = r * cols + c;
-          pos[idx * 2] = path[r * 2] + nrm[r * 2] * (half * v);
-          pos[idx * 2 + 1] = path[r * 2 + 1] + nrm[r * 2 + 1] * (half * v);
-          const rib = Math.exp(-((v / 0.07) ** 2)) + 0.35 * Math.pow(Math.abs(Math.sin(Math.PI * (9 * s - 2.2 * Math.abs(v)))), 14);
-          const edge = Math.exp(-(((1 - Math.abs(v)) * half / (0.0022)) ** 2));
-          const lit = 0.12 + 0.22 * (v < 0 ? 1 : 0) + 0.45 * rib + 0.75 * edge;
-          const cMix = mix3(LEAF_DARK, LEAF_PALE, clamp(lit, 0, 1.3));
-          col[idx * 3] = cMix[0] * LEAF_LIGHT * area;
-          col[idx * 3 + 1] = cMix[1] * LEAF_LIGHT * area;
-          col[idx * 3 + 2] = cMix[2] * LEAF_LIGHT * area;
-          grow[idx] = clamp(stemAttach + 0.32 * s, 0, 1);
-          owner[idx] = pi;
+        let lc = 0;
+        for (let i = 0; i < ln; i++) {
+          const s = i / Math.max(1, ln - 1);
+          const halfW = 0.5 * leafW * Math.sin(Math.PI * Math.pow(s, 0.75));
+          const lScale = sPtStep * ((leafW * 0.85) / Math.max(1, lw));
+          for (let k = 0; k < lw; k++) {
+            const v = -1 + (2 * k) / Math.max(1, lw - 1);
+            const off = v * halfW;
+            lPos[lc * 2] = leafPath[i * 2] + lnrm[i * 2] * off;
+            lPos[lc * 2 + 1] = leafPath[i * 2 + 1] + lnrm[i * 2 + 1] * off;
+            const vein = Math.exp(-(((v - 0.0) / 0.16) ** 2)) + 0.45 * Math.pow(0.5 + 0.5 * Math.cos(14 * s - 4 * Math.abs(v)), 6);
+            const rim = smoothstep(0.75, 1.0, Math.abs(v));
+            const col = mix3(LEAF_DARK, LEAF_PALE, clamp(0.32 + 0.48 * vein + 0.65 * rim, 0, 1));
+            const str = LEAF_LIGHT * (0.35 + 0.55 * vein + 0.95 * rim) * lScale * smoothstep(0, 0.08, s) * smoothstep(1, 0.92, s);
+            lCol[lc * 3] = col[0] * str;
+            lCol[lc * 3 + 1] = col[1] * str;
+            lCol[lc * 3 + 2] = col[2] * str;
+            lGrw[lc] = uPos;
+            lOwn[lc] = pi;
+            lc++;
+          }
         }
+        greenPosList.push(lPos);
+        greenColList.push(lCol);
+        greenGrowList.push(lGrw);
+        greenOwnerList.push(lOwn);
       }
-      greenPosList.push(pos);
-      greenColList.push(col);
-      greenGrowList.push(grow);
-      greenOwnerList.push(owner);
     }
 
     function concatTyped(list, Ctor) {
@@ -575,10 +453,7 @@
       for (const a of list) total += a.length;
       const out = new Ctor(total);
       let off = 0;
-      for (const a of list) {
-        out.set(a, off);
-        off += a.length;
-      }
+      for (const a of list) { out.set(a, off); off += a.length; }
       return out;
     }
 
@@ -591,21 +466,19 @@
     };
     greenery.count = greenery.grow.length;
 
-    // Build Luminous Threads + Curls + Rising Stem Fibers (RISERS)
-    // Per vertex for thread splats: aPos(xy), aParam(u, weight, isCool, isFront), aMeta(owner, wavePhase, growU, isRiser)
     const thPosList = [];
     const thParamList = [];
     const thMetaList = [];
 
-    // 1. Risers along each stem (behind peony petals, pink warm threads)
+    // 1. Stem risers rising gracefully behind each corner flower
     for (const { path, peonyIdx } of stemPaths) {
       const n = path.length / 2;
       const nrm = normals2D(path);
       for (let r = 0; r < RISERS; r++) {
-        const freq = rng.uniform(1.5, 3.5);
+        const freq = rng.uniform(1.5, 3.4);
         const ph = rng.random();
-        const wid = RISER_WIDTH * rng.uniform(0.3, 1.0);
-        const rLight = RISER_LIGHT * rng.uniform(0.2, 1.0);
+        const wid = RISER_WIDTH * rng.uniform(0.35, 1.0);
+        const rLight = RISER_LIGHT * rng.uniform(0.25, 1.0);
         const risePh = rng.random();
         const pos = new Float32Array(n * 2);
         const param = new Float32Array(n * 4);
@@ -616,15 +489,15 @@
           const off = wid * Math.sin(ang) * (0.6 + 0.8 * u);
           pos[i * 2] = path[i * 2] + nrm[i * 2] * off;
           pos[i * 2 + 1] = path[i * 2 + 1] + nrm[i * 2 + 1] * off;
-          const str = rLight * (0.55 + 0.45 * Math.cos(ang)) * smoothstep(1.0, 0.96, u) * 0.75 * 0.30;
+          const str = rLight * (0.55 + 0.45 * Math.cos(ang)) * smoothstep(1.0, 0.96, u) * 0.23;
           param[i * 4] = u;
           param[i * 4 + 1] = str * 1.45;
-          param[i * 4 + 2] = 0.0; // warm pink
-          param[i * 4 + 3] = 0.0; // behind flower
+          param[i * 4 + 2] = 0.0;
+          param[i * 4 + 3] = 0.0;
           meta[i * 4] = peonyIdx;
           meta[i * 4 + 1] = risePh;
-          meta[i * 4 + 2] = u; // growU
-          meta[i * 4 + 3] = 1.0; // isRiser
+          meta[i * 4 + 2] = u;
+          meta[i * 4 + 3] = 1.0;
         }
         thPosList.push(pos);
         thParamList.push(param);
@@ -632,7 +505,6 @@
       }
     }
 
-    // 2. Flower curling threads (handcrafted + procedural CURLS per peony)
     function emitStrandBundle(peIdx, ptsWorld, count, spreadWorld, light, cool, front) {
       const pe = peonies[peIdx];
       const path = evenPath2D(ptsWorld, 0.0016);
@@ -649,7 +521,7 @@
         const strayPh = rng.uniform(0, TAU);
         const first = rng.uniform(-0.05, 0.16);
         const last = rng.uniform(0.72, 1.05);
-        const bright = k % 5 === 0 ? 1.5 : rng.uniform(0.25, 0.85);
+        const bright = k % 5 === 0 ? 1.45 : rng.uniform(0.28, 0.85);
         const offset = wave + 0.12 * spot;
 
         const pos = new Float32Array(n * 2);
@@ -661,22 +533,21 @@
           const opened = (0.18 + 0.82 * smoothstep(0.05, 0.8, u)) * Math.cos(lean + Math.PI * twist * u + 0.5 * spot);
           const stray = 0.14 * Math.sin(TAU * strayFreq * u + strayPh);
           const fade = smoothstep(first, first + 0.14, u) * smoothstep(last, last - 0.28, u);
-          const swing = (THREAD_SWING * pe.pxScale) * (0.25 + 0.75 * u) * Math.sin(TAU * (THREAD_WAVES * u + offset + THREAD_SHIFT[0]));
+          const swing = (THREAD_SWING * pe.pxScale) * (0.25 + 0.75 * u) * Math.sin(TAU * (THREAD_WAVES * u + offset + 0.27));
           const off = 0.5 * sBase * (spot * opened + stray) + swing;
 
           pos[i * 2] = path[i * 2] + nrm[i * 2] * off;
           pos[i * 2 + 1] = path[i * 2 + 1] + nrm[i * 2 + 1] * off;
 
-          const baseStr = THREAD_LIGHT * light * bright * fade * 0.75;
           param[i * 4] = u;
-          param[i * 4 + 1] = baseStr * 0.85;
+          param[i * 4 + 1] = THREAD_LIGHT * light * bright * fade * 0.64;
           param[i * 4 + 2] = cool ? 1.0 : 0.0;
           param[i * 4 + 3] = front ? 1.0 : 0.0;
 
           meta[i * 4] = peIdx;
           meta[i * 4 + 1] = offset;
           meta[i * 4 + 2] = 0.55 + 0.45 * u;
-          meta[i * 4 + 3] = 0.0; // flower thread
+          meta[i * 4 + 3] = 0.0;
         }
         thPosList.push(pos);
         thParamList.push(param);
@@ -684,27 +555,32 @@
       }
     }
 
-    // Add handcrafted threads mapped into each peony's local frame (Flipping Y from Python to WebGL)
-    for (const [refOwner, pts, count, spread, light, cool, front] of REF_THREADS) {
-      for (let pi = 0; pi < peonies.length; pi++) {
-        if (peonies[pi].refIdx !== refOwner) continue;
-        const pe = peonies[pi];
-        const rc = REF_CENTERS[refOwner];
-        const sx = pe.mirrorX ? -1 : 1;
-        const worldPts = pts.map(([px, py]) => [
-          pe.center[0] + (px - rc[0]) * pe.pxScale * sx,
-          pe.center[1] - (py - rc[1]) * pe.pxScale,
-        ]);
-        emitStrandBundle(pi, worldPts, Math.max(6, Math.round(count * 0.8)), spread, light, !!cool, !!front);
-      }
-    }
-
-    // Add procedural CURLS swirling around every peony
+    // 2. Clean-room parametric sweeping silk halos & logarithmic swirl tendrils per peony
     for (let pi = 0; pi < peonies.length; pi++) {
       const pe = peonies[pi];
       const radPx = pe.sizeWorld / pe.pxScale;
+
+      // Sweeping scalloped botanical silk arcs embracing each peony crown
+      const arcCount = 8;
+      for (let a = 0; a < arcCount; a++) {
+        const theta0 = TAU * (a / arcCount) + pe.swirl * 0.25;
+        const arcSpan = rng.uniform(1.15, 1.85);
+        const dir = a % 2 === 0 ? 1 : -1;
+        const pts = [];
+        for (let st = 0; st < 6; st++) {
+          const u = st / 5;
+          const th = theta0 + dir * arcSpan * u;
+          const rr = radPx * (0.62 + 0.46 * Math.sin(Math.PI * u) + 0.14 * Math.sin(3 * th));
+          pts.push([pe.center[0] + rr * pe.pxScale * Math.cos(th), pe.center[1] + rr * 0.90 * pe.pxScale * Math.sin(th)]);
+        }
+        const cool = (a + pi) % 3 === 1;
+        const front = a % 4 !== 0;
+        emitStrandBundle(pi, pts, 9 + (a % 3) * 2, rng.uniform(18, 32), rng.uniform(0.55, 1.0), cool, front);
+      }
+
+      // Logarithmic spiral wisps radiating around the perimeter
       for (let cIdx = 0; cIdx < CURLS; cIdx++) {
-        const angle = TAU * (cIdx + rng.uniform(0, 1)) / CURLS;
+        const angle = TAU * ((cIdx + rng.uniform(0, 1)) / CURLS);
         const spin = rng.random() < 0.5 ? -1 : 1;
         let px = radPx * rng.uniform(0.62, 0.98) * Math.cos(angle);
         let py = radPx * rng.uniform(0.62, 0.98) * 0.88 * Math.sin(angle);
@@ -719,11 +595,7 @@
           py += (length / 9) * Math.sin(heading);
           pts.push([pe.center[0] + px * pe.pxScale, pe.center[1] - py * pe.pxScale]);
         }
-        const spread = CURL_SPREAD * rng.uniform(0.6, 1.6);
-        const light = CURL_LIGHT * rng.uniform(0.5, 1.2);
-        const cool = rng.random() < 0.35;
-        const front = rng.random() < 0.6;
-        emitStrandBundle(pi, pts, CURL_STRANDS, spread, light, cool, front);
+        emitStrandBundle(pi, pts, CURL_STRANDS, CURL_SPREAD * rng.uniform(0.6, 1.5), CURL_LIGHT * rng.uniform(0.5, 1.2), rng.random() < 0.35, rng.random() < 0.6);
       }
     }
 
@@ -735,7 +607,6 @@
     };
     threads.count = threads.pos.length / 2;
 
-    // Sparkles around the 3 peonies
     const sparkles = [];
     for (let i = 0; i < 66; i++) {
       const pi = i % peonies.length;

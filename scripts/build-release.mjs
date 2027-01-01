@@ -2,10 +2,9 @@
 /**
  * Builds a staged release web bundle into dist/release-web/ excluding all
  * PolyForm Noncommercial 1.0.0 ports (koinox/blue-lily.js, koinox/two-worlds.js,
- * koinox/assets/two-worlds/**, koinox/LICENSE-POLYFORM-NC-1.0.0.txt) and removing
- * their <script> tags from index.html.
- *
- * Pass --strict-mit to also exclude pending-permission (Halil Colak) files.
+ * koinox/assets/two-worlds/**, koinox/LICENSE-POLYFORM-NC-1.0.0.txt), stripping
+ * their <script> tags from index.html, and removing the 2 Unsplash-exception
+ * entries (ocean-sunset, starry-ridge) from staged ascii-catalog.js.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -52,7 +51,6 @@ function findEntry(relPath, compiled) {
 }
 
 function main() {
-  const strictMit = process.argv.includes("--strict-mit");
   const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8"));
   const compiled = (manifest.files || []).map((f) => ({ ...f, regex: globToRegex(f.pattern) }));
 
@@ -61,7 +59,6 @@ function main() {
 
   const shipFiles = [];
   const skippedNC = [];
-  const skippedPending = [];
 
   function walk(dir) {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -80,14 +77,6 @@ function main() {
         skippedNC.push(rel);
         continue;
       }
-      if (entry.pendingOwnerDecision) {
-        if (strictMit) {
-          skippedPending.push(rel);
-          continue;
-        }
-        shipFiles.push(rel);
-        continue;
-      }
       if (!entry.releaseEligible) {
         continue;
       }
@@ -96,7 +85,7 @@ function main() {
   }
   walk(ROOT);
 
-  const removedScripts = new Set([...skippedNC, ...skippedPending]);
+  const removedScripts = new Set(skippedNC);
 
   for (const rel of shipFiles) {
     const src = path.join(ROOT, rel);
@@ -109,6 +98,14 @@ function main() {
         html = html.replace(new RegExp(`\\s*<script\\s+src="${escaped}"\\s*><\\/script>`, "g"), "");
       }
       fs.writeFileSync(dst, html, "utf8");
+    } else if (rel === "ascii-catalog.js") {
+      let cat = fs.readFileSync(src, "utf8");
+      cat = cat
+        .replace(/,\["ocean-sunset",[^\]]+\]/g, "")
+        .replace(/\["ocean-sunset",[^\]]+\],?/g, "")
+        .replace(/,\["starry-ridge",[^\]]+\]/g, "")
+        .replace(/\["starry-ridge",[^\]]+\],?/g, "");
+      fs.writeFileSync(dst, cat, "utf8");
     } else {
       fs.copyFileSync(src, dst);
     }
@@ -116,9 +113,7 @@ function main() {
 
   console.log(
     `[build-release] Staged ${path.relative(ROOT, OUT_DIR)} with ${shipFiles.length} file(s).` +
-      ` Excluded ${skippedNC.length} PolyForm-NC file(s)` +
-      (strictMit ? ` and ${skippedPending.length} pending-permission file(s)` : "") +
-      "."
+      ` Excluded ${skippedNC.length} PolyForm-NC file(s).`
   );
 }
 
