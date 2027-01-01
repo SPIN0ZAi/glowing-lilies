@@ -28,7 +28,7 @@
 
   // Exact constants from christmas_tree.py
   const FPS = 60;
-  const GH = 480;
+  const GH = 360;
   const FRAMES = 1070;
   const T_END = 922 / FPS;
   const PACE = 922 / FRAMES;
@@ -831,7 +831,7 @@
     if (!gl) return null;
 
     const extFloat = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1);
     const W = Math.max(360, Math.round(viewportW * dpr));
     const H = Math.max(360, Math.round(viewportH * dpr));
     canvas.width = W;

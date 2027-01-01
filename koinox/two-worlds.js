@@ -34,8 +34,8 @@
   const EVENTS = 85;
   const DAY = 22.0;
   const SPIN = 0.65;
-  const N_PLATES = 420;
-  const ROCKS = 600;
+  const N_PLATES = 240;
+  const ROCKS = 300;
   const CELL = 4;
 
   const RAMPS = {
@@ -895,7 +895,7 @@ float dust(vec3 e, vec3 d, float tm) {
   a = max(a, min(t0, t1));
   b = min(b, max(t0, t1));
   if (b <= a) return 0.;
-  const int N = 36;
+  const int N = 20;
   float dt = (b - a) / float(N), L = 0., T = 1.;
   for (int i = 0; i < N; i++) {
     vec3 p = e + d * (a + dt * (float(i) + .5)) - K;
@@ -1052,7 +1052,7 @@ float fine(int w, vec2 p) {
 }
 float shadow(vec3 p, int w, vec3 s) {
   float r = 1., t = .06;
-  for (int i = 0; i < 48; i++) {
+  for (int i = 0; i < 24; i++) {
     vec3 q = p + s * t;
     float l = log2(1. + t * 2.);
     float d = w == 0 ? q.y - hL(q.xz, l) : hU(q.xz, l) - q.y;
@@ -1316,7 +1316,7 @@ vec4 view(vec3 eye0, vec3 d, ivec2 c, out int hit, out vec3 at) {
   float t = .25, pt = t, pix = 1. / F;
   hit = -1;
   at = vec3(0);
-  for (int i = 0; i < 400; i++) {
+  for (int i = 0; i < 180; i++) {
     vec3 p = eye0 + d * t;
     float l = max(0., log2(t * pix / mL.z * 1024. * 2.));
     float a = p.y - hL(p.xz, l), b = hU(p.xz, l) - p.y;
@@ -1325,8 +1325,8 @@ vec4 view(vec3 eye0, vec3 d, ivec2 c, out int hit, out vec3 at) {
       break;
     }
     pt = t;
-    t += max(.0015 * t, .36 * min(a, b));
-    if (t > 170.) break;
+    t += max(.0022 * t, .42 * min(a, b));
+    if (t > 160.) break;
   }
   o = evening(c, d);
   if (hit < 0) return o;
@@ -1666,15 +1666,13 @@ void main() {
   vec3 k = sc.rgb + texture(B, uv).rgb * bloom * (sc.a > 19. && sc.a < 2999. ? .4 : 1.);
   if (uHasName > 0.5) {
     vec2 nuv = vec2(uv.x, 1.0 - uv.y);
-    // sample name softly near top-center sky/space
-    vec2 centered = (nuv - vec2(0.5, 0.22)) / vec2(0.70, 0.24) + 0.5;
-    if (centered.x > 0.0 && centered.x < 1.0 && centered.y > 0.0 && centered.y < 1.0) {
-      vec3 nc = texture(uNameTex, centered).rgb;
-      float m = smoothstep(0.18, 0.78, max(nc.r, max(nc.g, nc.b)));
-      float sh = smoothstep(0.10, 0.65, texture(uNameTex, centered - vec2(0.004, 0.008)).r);
+    vec3 nc = texture(uNameTex, nuv).rgb;
+    float m = smoothstep(0.18, 0.78, max(nc.r, max(nc.g, nc.b)));
+    if (m > 0.01) {
+      float sh = smoothstep(0.10, 0.65, texture(uNameTex, nuv - vec2(0.003, 0.006)).r);
       vec3 nameCol = vec3(1.0, 0.88, 0.62);
       k = mix(k, k * 0.25 + vec3(0.06, 0.03, 0.14), sh * 0.65 * (1.0 - m));
-      k = mix(k, nameCol, m * 0.90);
+      k = mix(k, nameCol, m * 0.92);
       k += nameCol * m * 0.12;
     }
   }
@@ -1744,8 +1742,8 @@ void main() {
   // ---- Main Simulation
   function createSimulation(canvas, viewportW, viewportH, nameCanvas) {
     const portrait = viewportW <= viewportH;
-    const GW = portrait ? 270 : Math.max(360, Math.round(270 * (viewportW / viewportH)));
-    const GH = portrait ? Math.max(360, Math.round(270 * (viewportH / viewportW))) : 270;
+    const GW = portrait ? 216 : Math.min(384, Math.max(300, Math.round(216 * (viewportW / viewportH))));
+    const GH = portrait ? Math.min(384, Math.max(300, Math.round(216 * (viewportH / viewportW)))) : 216;
     const W = GW * CELL;
     const H = GH * CELL;
     canvas.width = W;
@@ -1926,7 +1924,7 @@ void main() {
 
     // Stars
     const rng4 = mulberry32(4);
-    const STAR_N = 6000;
+    const STAR_N = 2500;
     const starDir = new Float32Array(STAR_N * 3);
     const starLum = new Float32Array(STAR_N);
     for (let i = 0; i < STAR_N; i++) {

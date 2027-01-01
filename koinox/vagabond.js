@@ -463,17 +463,16 @@ void main() {
 
   // Recipient name glowing in warm bone/vermilion near upper right/center
   if (uHasName > 0.5) {
-    vec2 centered = (flipUV - vec2(0.5, 0.14)) / vec2(0.70, 0.22) + 0.5;
-    if (centered.x > 0.0 && centered.x < 1.0 && centered.y > 0.0 && centered.y < 1.0) {
-      vec3 nc = texture(uNameTex, centered).rgb;
-      float m = smoothstep(0.18, 0.78, max(nc.r, max(nc.g, nc.b)));
-      float sh = smoothstep(0.12, 0.65, texture(uNameTex, centered - vec2(0.004, 0.008)).r);
+    vec3 nc = texture(uNameTex, flipUV).rgb;
+    float m = smoothstep(0.18, 0.78, max(nc.r, max(nc.g, nc.b)));
+    if (m > 0.01) {
+      float sh = smoothstep(0.12, 0.65, texture(uNameTex, flipUV - vec2(0.003, 0.006)).r);
       float fp = sm((uTime - ${FLIP_START.toFixed(2)}) / 2.2);
       vec3 darkCol = vec3(0.95, 0.88, 0.78);
       vec3 pageCol = vec3(0.14, 0.11, 0.09);
       vec3 nameCol = mix(darkCol, pageCol, fp * 0.65);
       col = mix(col, col * 0.3, sh * 0.45 * (1.0 - m));
-      col = mix(col, nameCol, m * 0.88);
+      col = mix(col, nameCol, m * 0.90);
       col += vec3(0.85, 0.25, 0.18) * m * (1.0 - fp) * 0.15;
     }
   }

@@ -1114,7 +1114,7 @@
     }
   }
 
-  function createNameCanvas(vw, vh, displayName, theme) {
+  function createNameCanvas(vw, vh, displayName, theme, sceneId) {
     const aspect = Math.max(0.35, Math.min(2.6, vw / Math.max(1, vh)));
     const w = aspect >= 1 ? 1440 : Math.round(1440 * aspect);
     const h = aspect >= 1 ? Math.round(1440 / aspect) : 1440;
@@ -1136,48 +1136,49 @@
     mctx.direction = isArabic ? "rtl" : "ltr";
 
     const isPortrait = aspect < 0.9;
-    const isDesktopSide = aspect >= 1.15;
-    const cx = isDesktopSide ? w * 0.72 : w * 0.5;
-    const cy = isPortrait ? h * 0.165 : h * 0.45;
+    const isLiliesSide = sceneId === "lilies" && aspect >= 1.15;
+    const isCenteredKoinox = sceneId && (sceneId.startsWith("koinox-") || sceneId === "love-rose" || sceneId === "photo" || sceneId === "lib");
+    const cx = isLiliesSide ? w * 0.72 : w * 0.5;
+    const cy = isPortrait ? h * 0.15 : (isLiliesSide ? h * 0.45 : (isCenteredKoinox ? h * 0.16 : h * 0.45));
     const fontFamily = isArabic
       ? '"Amiri", Georgia, serif'
       : '"Cormorant Garamond", Georgia, serif';
 
     let fontSize = Math.round(
       isPortrait
-        ? Math.min(w * 0.32, h * 0.13)
-        : (isDesktopSide ? Math.min(w * 0.13, h * 0.22) : Math.min(w * 0.56, h * 0.29))
+        ? Math.min(w * 0.28, h * 0.115)
+        : (isLiliesSide ? Math.min(w * 0.13, h * 0.22) : (isCenteredKoinox ? Math.min(w * 0.14, h * 0.18) : Math.min(w * 0.44, h * 0.24)))
     );
     mctx.font = `700 ${fontSize}px ${fontFamily}`;
-    const maxWidth = isPortrait ? w * 0.72 : (isDesktopSide ? w * 0.21 : w * 0.80);
+    const maxWidth = isPortrait ? w * 0.74 : (isLiliesSide ? w * 0.21 : (isCenteredKoinox ? w * 0.54 : w * 0.76));
     const measured = mctx.measureText(displayName).width;
     if (measured > maxWidth && measured > 0) {
       fontSize = Math.max(42, Math.floor(fontSize * (maxWidth / measured)));
     }
 
-    const bright = isPortrait || isDesktopSide;
+    const bright = isPortrait || isLiliesSide || isCenteredKoinox;
     mctx.save();
     mctx.translate(cx, cy);
-    if (isDesktopSide && isArabic) {
+    if (isLiliesSide && isArabic) {
       mctx.scale(1.08, 1.0);
     }
     mctx.font = `700 ${fontSize}px ${fontFamily}`;
     mctx.lineJoin = "round";
 
     mctx.shadowColor = theme.glowOuter;
-    mctx.shadowBlur = 58;
-    mctx.fillStyle = `rgba(${theme.fillOuter.join(",")}, ${bright ? 0.26 : 0.16})`;
+    mctx.shadowBlur = 46;
+    mctx.fillStyle = `rgba(${theme.fillOuter.join(",")}, ${bright ? 0.42 : 0.20})`;
     mctx.fillText(displayName, 0, 0);
 
     mctx.shadowColor = theme.glowMid;
-    mctx.shadowBlur = 24;
-    mctx.fillStyle = `rgba(${theme.fillMid.join(",")}, ${bright ? 0.36 : 0.24})`;
+    mctx.shadowBlur = 18;
+    mctx.fillStyle = `rgba(${theme.stroke.join(",")}, ${bright ? 0.90 : 0.52})`;
     mctx.fillText(displayName, 0, 0);
 
     mctx.shadowColor = theme.glowEdge;
-    mctx.shadowBlur = 10;
-    mctx.lineWidth = Math.max(2, fontSize * (bright ? 0.018 : 0.014));
-    mctx.strokeStyle = `rgba(${theme.stroke.join(",")}, ${bright ? 0.84 : 0.62})`;
+    mctx.shadowBlur = 8;
+    mctx.lineWidth = Math.max(1.5, fontSize * (bright ? 0.014 : 0.012));
+    mctx.strokeStyle = `rgba(${theme.stroke.join(",")}, ${bright ? 0.94 : 0.68})`;
     mctx.strokeText(displayName, 0, 0);
     mctx.restore();
 
@@ -1461,7 +1462,8 @@
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const theme = resolveTheme(rawColor, activeSceneMeta.id);
-    const nameCanvas = createNameCanvas(vw, vh, rawName, theme);
+    const themeSceneId = isPhotoMode ? "photo" : (isLibMode ? "lib" : activeSceneMeta.id);
+    const nameCanvas = createNameCanvas(vw, vh, rawName, theme, themeSceneId);
 
     resetCanvasElement();
 
@@ -1645,14 +1647,13 @@
       dodgeNoButton();
     });
 
+    // Do NOT block the gate screen on load with heavy WebGL2/CPU simulation setup;
+    // only preload lightweight 2D/WebGL lilies so "No" & "Okay" stay 60fps responsive.
     window.addEventListener("load", () => {
-      const init = () => {
-        ensureSimulation().catch((err) => console.error("Failed to preload scene:", err));
-      };
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(() => setTimeout(init, 30));
-      } else {
-        setTimeout(init, 80);
+      if (!isLibMode && !isPhotoMode && activeSceneMeta.id === "lilies") {
+        setTimeout(() => {
+          ensureSimulation().catch((err) => console.error("Failed to preload scene:", err));
+        }, 120);
       }
     });
 
@@ -1951,7 +1952,8 @@
       startMusicOnGesture();
       const origLabel = btnOkay.textContent;
       btnOkay.disabled = true;
-      if (isLibMode && !sim) btnOkay.textContent = "Loading…";
+      if (!sim) btnOkay.textContent = "Blooming…";
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 16)));
       try {
         await ensureSimulation();
       } catch (err) {

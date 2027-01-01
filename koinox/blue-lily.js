@@ -39,9 +39,9 @@
   const WAKE = 0.78;
   const SLEEP = 11.55;
   const DUSK = 10.55;
-  const LILIES = 170;
-  const HERO_GRAINS = 26000;
-  const GRASS = 38000;
+  const LILIES = 90;
+  const HERO_GRAINS = 14000;
+  const GRASS = 18000;
 
   const EYE_Y = 0.95;
   const DIST = 2.8;
@@ -323,7 +323,7 @@
     if (!gl) return null;
 
     const extFloat = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1);
     const W = Math.max(360, Math.round(viewportW * dpr));
     const H = Math.max(360, Math.round(viewportH * dpr));
     canvas.width = W;
