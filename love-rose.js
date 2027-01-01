@@ -1507,15 +1507,15 @@ void main() {
   vec3 lit;
   if (uStyleMode == 0) {
     // OPTION A — Botanical Point-Cloud & Fine Micro-Script
-    vec3 velvetBase = vec3(0.032, 0.004, 0.016)
-                    + vec3(0.32, 0.048, 0.145) * rubyLift * wrapDiff * cavityAO
-                    + vec3(0.46, 0.085, 0.21) * (sss * 0.65 + fres * 0.78) * cavityAO;
-    vec3 colW = vec3(0.92, 0.36, 0.62);
-    vec3 colM = vec3(1.00, 0.68, 0.86);
-    vec3 colH = vec3(1.00, 0.96, 0.98);
+    vec3 velvetBase = vec3(0.018, 0.002, 0.010)
+                    + vec3(0.22, 0.032, 0.105) * rubyLift * wrapDiff * cavityAO
+                    + vec3(0.32, 0.055, 0.145) * (sss * 0.55 + fres * 0.65) * cavityAO;
+    vec3 colW = vec3(0.86, 0.30, 0.55);
+    vec3 colM = vec3(1.00, 0.60, 0.80);
+    vec3 colH = vec3(1.00, 0.94, 0.97);
     vec3 pTint = tierBright > 0.75 ? mix(colM, colH, (tierBright - 0.75) / 0.25) : mix(colW, colM, clamp((tierBright - 0.25) / 0.50, 0.0, 1.0));
-    vec3 textGlow = pTint * (strokeSoft * 1.52 + halo * mix(0.68, 0.92, farBlend)) * (0.90 + 0.35 * diff + 0.25 * fres) * (0.55 + 0.45 * cavityAO);
-    vec3 rimCol = vec3(1.0, 0.86, 0.95) * min(1.35, pxRim) * bead * (0.78 + 0.48 * cavityAO) * (1.0 - 0.32 * uMacroFade);
+    vec3 textGlow = pTint * (strokeSoft * 1.24 + halo * mix(0.54, 0.80, farBlend)) * (0.85 + 0.32 * diff + 0.22 * fres) * (0.50 + 0.50 * cavityAO);
+    vec3 rimCol = vec3(1.0, 0.82, 0.93) * min(1.15, pxRim) * bead * (0.68 + 0.45 * cavityAO) * (1.0 - 0.36 * uMacroFade);
     lit = velvetBase + textGlow + rimCol;
   } else if (uStyleMode == 1) {
     // OPTION B — Glowing Lilies Signature Style (Blush-ivory ASCII silk + caustic waves!)
@@ -2250,9 +2250,9 @@ void main() {
       const mt = t < 10.2 ? t : 10.2 + (t - 10.2) * mScale;
       // Under reduced motion, hold a calm static camera instead of sweeping through the auto tour.
       const cycle = reducedMotion() ? 5.0 : (t < 32.0 ? t : 6.0 + ((t - 32.0) % 26.0));
-      const assemble = t < 1.85 ? smoothstep(0.0, 1.75, t) : 1.0;
-      const meshAlpha = t < 1.85 ? smoothstep(0.35, 1.55, t) : 1.0;
-      const openWave = t < 1.2 ? 0.04 : t < 7.2 ? 0.04 + 0.94 * smoothstep(1.2, 6.8, t) : 0.96 + 0.04 * mScale * Math.sin(mt * 0.65);
+      const assemble = t < 2.85 ? smoothstep(0.0, 2.75, t) : 1.0;
+      const meshAlpha = t < 2.85 ? smoothstep(0.55, 2.45, t) : 1.0;
+      const openWave = t < 2.6 ? 0.02 : t < 10.2 ? 0.02 + 0.96 * smoothstep(2.6, 10.0, t) : 0.96 + 0.04 * mScale * Math.sin(mt * 0.65);
 
       const aspect = outW / outH;
       const isPortrait = aspect < 0.88;
@@ -2520,16 +2520,5 @@ void main() {
     createLoveRoseSimulation,
     ROSE_STYLE_ORDER,
     ROSE_STYLE_LABELS,
-    _shared: {
-      buildRoseGeometry,
-      getPetalCanvas: () => {
-        if (!cachedPetalCanvas) cachedPetalCanvas = createWeightedPetalCalligraphyCanvas(2048, 2048, 26, 40);
-        return cachedPetalCanvas;
-      },
-      getLeafCanvas: () => {
-        if (!cachedLeafPBRCanvas) cachedLeafPBRCanvas = createBotanicalLeafPBRCanvas(1024);
-        return cachedLeafPBRCanvas;
-      },
-    },
   };
 })();
