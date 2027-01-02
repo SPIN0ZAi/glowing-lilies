@@ -54,8 +54,8 @@
       if (cfg.sceneId === "love-rose" && cfg.roseStyle) q.set("rstyle", cfg.roseStyle);
     }
     if (isPreview) {
-      q.set("fps", "30");
-      q.set("q", "0.75");
+      q.set("fps", "24");
+      q.set("q", "0.50");
     } else {
       q.set("fps", String(cfg.fpsCap ?? 60));
       q.set("q", String(cfg.quality ?? 1.0));
@@ -64,6 +64,26 @@
   }
 
   let hoverTimer = null;
+  let lastPreviewUrl = "";
+  let currentTab = "gallery";
+
+  function syncPreviewPlayback() {
+    const frame = $("preview-frame");
+    const vid = $("preview-video");
+    const shouldRun = currentTab === "gallery" && !document.hidden;
+    if (!vid.classList.contains("hidden")) {
+      if (shouldRun) vid.play().catch(() => {});
+      else vid.pause();
+      return;
+    }
+    try {
+      const api = frame.contentWindow && frame.contentWindow.__LUMINOUS_WALLPAPER__;
+      if (api) {
+        if (shouldRun) api.resume();
+        else api.pause();
+      }
+    } catch (_) {}
+  }
 
   function updatePreview(overrideSceneId = null, overrideLibSlug = null) {
     const cfg = desktopState.config;
@@ -83,7 +103,10 @@
 
     if (effective.sourceType === "video" && effective.videoUrl) {
       frame.classList.add("hidden");
-      frame.src = "about:blank";
+      if (lastPreviewUrl !== "about:blank") {
+        lastPreviewUrl = "about:blank";
+        frame.src = "about:blank";
+      }
       vid.classList.remove("hidden");
       if (vid.src !== effective.videoUrl) vid.src = effective.videoUrl;
       lbl.textContent = effective.videoPath.split(/[/\\]/).pop() || "Video Wallpaper";
@@ -91,7 +114,11 @@
       vid.classList.add("hidden");
       vid.pause();
       frame.classList.remove("hidden");
-      frame.src = buildSceneUrl(effective, true);
+      const nextUrl = buildSceneUrl(effective, true);
+      if (nextUrl !== lastPreviewUrl) {
+        lastPreviewUrl = nextUrl;
+        frame.src = nextUrl;
+      }
       if (effective.sourceType === "ascii") {
         lbl.textContent = `ASCII World · ${effective.libSlug || "aurora-curtains"}`;
       } else {
@@ -99,6 +126,7 @@
         lbl.textContent = meta ? meta.name : effective.sceneId;
       }
     }
+    syncPreviewPlayback();
   }
 
   function syncSidebarStatus() {
@@ -174,14 +202,31 @@
     syncSidebarStatus();
   }
 
+  function syncActiveCards() {
+    document.querySelectorAll("#scenes-grid .scene-card").forEach((el) => {
+      el.classList.toggle(
+        "is-active",
+        desktopState.config.sourceType === "scene" && el.dataset.sceneId === desktopState.config.sceneId
+      );
+    });
+    document.querySelectorAll("#ascii-grid .scene-card").forEach((el) => {
+      el.classList.toggle(
+        "is-active",
+        desktopState.config.sourceType === "ascii" && el.dataset.libSlug === desktopState.config.libSlug
+      );
+    });
+  }
+
   function renderScenesGrid() {
     const grid = $("scenes-grid");
     const list = window.ScenesData?.SCENE_CATALOG || [];
     grid.innerHTML = "";
+    const frag = document.createDocumentFragment();
     for (const s of list) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "scene-card";
+      btn.dataset.sceneId = s.id;
       if (desktopState.config.sourceType === "scene" && desktopState.config.sceneId === s.id) {
         btn.classList.add("is-active");
       }
@@ -199,20 +244,24 @@
           if (desktopState.config.sceneId !== s.id || desktopState.config.sourceType !== "scene") {
             updatePreview(s.id, null);
           }
-        }, 220);
-      });
-      btn.addEventListener("mouseleave", () => {
-        clearTimeout(hoverTimer);
-        hoverTimer = setTimeout(() => updatePreview(), 140);
+        }, 380);
       });
       btn.addEventListener("click", () => {
         clearTimeout(hoverTimer);
         desktopState.config.sourceType = "scene";
         desktopState.config.sceneId = s.id;
-        renderScenesGrid();
+        syncActiveCards();
         updatePreview();
       });
-      grid.appendChild(btn);
+      frag.appendChild(btn);
+    }
+    grid.appendChild(frag);
+    if (!grid.dataset.hoverBound) {
+      grid.dataset.hoverBound = "1";
+      grid.addEventListener("mouseleave", () => {
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(() => updatePreview(), 240);
+      });
     }
   }
 
@@ -229,10 +278,12 @@
       .slice(0, 60);
 
     grid.innerHTML = "";
+    const frag = document.createDocumentFragment();
     for (const [slug, title] of matches) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "scene-card";
+      btn.dataset.libSlug = slug;
       if (desktopState.config.sourceType === "ascii" && desktopState.config.libSlug === slug) {
         btn.classList.add("is-active");
       }
@@ -243,20 +294,24 @@
       `;
       btn.addEventListener("mouseenter", () => {
         clearTimeout(hoverTimer);
-        hoverTimer = setTimeout(() => updatePreview(null, slug), 240);
-      });
-      btn.addEventListener("mouseleave", () => {
-        clearTimeout(hoverTimer);
-        hoverTimer = setTimeout(() => updatePreview(), 140);
+        hoverTimer = setTimeout(() => updatePreview(null, slug), 380);
       });
       btn.addEventListener("click", () => {
         clearTimeout(hoverTimer);
         desktopState.config.sourceType = "ascii";
         desktopState.config.libSlug = slug;
-        renderAsciiGrid($("ascii-search").value);
+        syncActiveCards();
         updatePreview();
       });
-      grid.appendChild(btn);
+      frag.appendChild(btn);
+    }
+    grid.appendChild(frag);
+    if (!grid.dataset.hoverBound) {
+      grid.dataset.hoverBound = "1";
+      grid.addEventListener("mouseleave", () => {
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(() => updatePreview(), 240);
+      });
     }
   }
 
@@ -301,6 +356,7 @@
     document.querySelectorAll(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const view = btn.dataset.view;
+        currentTab = view;
         document.querySelectorAll(".nav-btn").forEach((b) => {
           b.classList.toggle("is-active", b === btn);
           b.setAttribute("aria-selected", String(b === btn));
@@ -308,8 +364,12 @@
         document.querySelectorAll(".view-panel").forEach((p) => {
           p.classList.toggle("hidden", p.id !== `view-${view}`);
         });
+        syncPreviewPlayback();
       });
     });
+
+    $("preview-frame")?.addEventListener("load", syncPreviewPlayback);
+    document.addEventListener("visibilitychange", syncPreviewPlayback);
 
     document.querySelectorAll(".subtab").forEach((tab) => {
       tab.addEventListener("click", () => {
@@ -342,10 +402,17 @@
     });
 
     $("btn-apply-wallpaper").addEventListener("click", async () => {
+      const btn = $("btn-apply-wallpaper");
       const cfg = collectFormConfig();
-      if (invoke) {
+      if (!invoke) return;
+      btn.disabled = true;
+      btn.textContent = "Applying...";
+      try {
         desktopState = await invoke("apply_wallpaper", { config: cfg });
         syncInputsFromState();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Set as Wallpaper";
       }
     });
 
@@ -463,7 +530,14 @@
       syncSidebarStatus();
     });
 
-    $("btn-setup-refresh")?.addEventListener("click", refreshRuntimeSetup);
+    $("btn-setup-refresh")?.addEventListener("click", async () => {
+      if (invoke) {
+        try {
+          await invoke("refresh_environment");
+        } catch (_) {}
+      }
+      await refreshRuntimeSetup();
+    });
     $("btn-setup-ffmpeg-browse")?.addEventListener("click", async () => {
       if (!invoke) return;
       const chosen = await invoke("pick_custom_ffmpeg");
@@ -544,19 +618,29 @@
     }
     if (listen) {
       await listen("desktop://pause-changed", (ev) => {
-        if (desktopState.env) {
-          invoke("get_desktop_state").then((st) => {
-            desktopState = st;
-            syncSidebarStatus();
-          });
+        const p = ev.payload;
+        if (p && typeof p === "object") {
+          if (typeof p.attached === "boolean") desktopState.attached = p.attached;
+          if (typeof p.manuallyPaused === "boolean") desktopState.manuallyPaused = p.manuallyPaused;
+          if (typeof p.occluded === "boolean") desktopState.occluded = p.occluded;
+          if (typeof p.powerPaused === "boolean") desktopState.powerPaused = p.powerPaused;
+        } else if (typeof p === "boolean") {
+          desktopState.manuallyPaused = p;
         }
-        void ev;
+        syncSidebarStatus();
+      });
+      await listen("desktop://env-updated", (ev) => {
+        if (ev.payload) {
+          desktopState.env = ev.payload;
+          syncInputsFromState();
+          refreshRuntimeSetup();
+        }
       });
       await listen("desktop://config-updated", (ev) => {
         if (ev.payload) {
           desktopState.config = ev.payload;
           syncInputsFromState();
-          renderScenesGrid();
+          syncActiveCards();
           updatePreview();
         }
       });
@@ -600,6 +684,9 @@
         if (p.done) {
           setupBusy = false;
           if (invoke) {
+            try {
+              await invoke("refresh_environment");
+            } catch (_) {}
             desktopState = await invoke("get_desktop_state");
             syncInputsFromState();
             await refreshRuntimeSetup();

@@ -1,6 +1,6 @@
 [package]
 name = "luminous-studio-desktop"
-version = "0.1.0"
+version = "0.1.1"
 description = "Luminous Studio live wallpaper and ASCII 3D studio for Windows"
 authors = ["Soulaimane Ben Louaret"]
 license = "MIT"

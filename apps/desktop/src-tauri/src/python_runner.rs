@@ -103,18 +103,9 @@ pub fn find_python_executable(app: Option<&AppHandle>, repo_root: Option<&Path>)
             return Some(venv_win);
         }
     }
-    for candidate in ["python", "python3"] {
-        if let Ok(out) = Command::new(candidate)
-            .arg("-c")
-            .arg("import sys; print(sys.executable)")
-            .output()
-        {
-            if out.status.success() {
-                let p = String::from_utf8_lossy(&out.stdout).trim().to_string();
-                if !p.is_empty() {
-                    return Some(PathBuf::from(p));
-                }
-            }
+    for candidate in ["python.exe", "python3.exe", "python", "python3"] {
+        if let Some(p) = runtime_setup::find_exe_in_path(&[candidate]) {
+            return Some(p);
         }
     }
     None
@@ -138,8 +129,10 @@ fn apply_runtime_env(app: &AppHandle, root: &Path, cmd: &mut Command) {
 }
 
 fn find_command_version(bin: &Path, arg: &str) -> Option<String> {
-    Command::new(bin)
+    runtime_setup::silent_command(bin)
         .arg(arg)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
         .output()
         .ok()
         .filter(|o| o.status.success())
@@ -154,6 +147,29 @@ fn find_command_version(bin: &Path, arg: &str) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
+pub fn check_environment_fast(app: Option<&AppHandle>) -> EnvironmentStatus {
+    let repo_root = find_engine_root(app);
+    let py = find_python_executable(app, repo_root.as_deref());
+    let ffmpeg_path = app
+        .and_then(runtime_setup::read_custom_ffmpeg_path)
+        .or_else(|| app.and_then(runtime_setup::managed_ffmpeg_bin_dir).map(|d| d.join("ffmpeg.exe")))
+        .or_else(runtime_setup::system_ffmpeg_exe)
+        .map(|p| p.to_string_lossy().to_string());
+    let studio_engine_ready = repo_root
+        .as_ref()
+        .map(|r| r.join("engine").join("studio_cli.py").is_file() || r.join("engine").join("luminous_studio").exists())
+        .unwrap_or(false);
+
+    EnvironmentStatus {
+        python_path: py.map(|p| p.to_string_lossy().to_string()),
+        python_version: None,
+        ffmpeg_path,
+        gpu_name: None,
+        studio_engine_ready,
+        repo_root: repo_root.map(|r| r.to_string_lossy().to_string()),
+    }
+}
+
 pub fn check_environment(app: Option<&AppHandle>) -> EnvironmentStatus {
     let repo_root = find_engine_root(app);
     let py = find_python_executable(app, repo_root.as_deref());
@@ -163,17 +179,24 @@ pub fn check_environment(app: Option<&AppHandle>) -> EnvironmentStatus {
         .or_else(|| app.and_then(runtime_setup::managed_ffmpeg_bin_dir).map(|d| d.join("ffmpeg.exe")))
         .or_else(runtime_setup::system_ffmpeg_exe)
         .map(|p| p.to_string_lossy().to_string());
-    let gpu_name = Command::new("nvidia-smi")
-        .args(["--query-gpu=name", "--format=csv,noheader"])
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .and_then(|o| {
-            String::from_utf8_lossy(&o.stdout)
-                .lines()
-                .next()
-                .map(|s| s.trim().to_string())
-        });
+    let gpu_name = if runtime_setup::find_exe_in_path(&["nvidia-smi.exe", "nvidia-smi"]).is_some() {
+        runtime_setup::silent_command("nvidia-smi")
+            .args(["--query-gpu=name", "--format=csv,noheader"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .and_then(|o| {
+                String::from_utf8_lossy(&o.stdout)
+                    .lines()
+                    .next()
+                    .map(|s| s.trim().to_string())
+            })
+            .filter(|s| !s.is_empty())
+    } else {
+        None
+    };
     let studio_engine_ready = repo_root
         .as_ref()
         .map(|r| r.join("engine").join("studio_cli.py").is_file() || r.join("engine").join("luminous_studio").exists())
@@ -230,7 +253,7 @@ pub fn run_art_script_video(
             },
         );
 
-        let mut cmd = Command::new(&python);
+        let mut cmd = runtime_setup::silent_command(&python);
         apply_runtime_env(&app, &repo_root, &mut cmd);
         cmd.arg(&runner)
             .arg(&script_path)
@@ -409,7 +432,7 @@ pub fn run_studio_render(
             },
         );
 
-        let mut cmd = Command::new(&python);
+        let mut cmd = runtime_setup::silent_command(&python);
         apply_runtime_env(&app, &repo_root, &mut cmd);
         cmd.current_dir(&repo_root)
             .arg(&cli_path)
