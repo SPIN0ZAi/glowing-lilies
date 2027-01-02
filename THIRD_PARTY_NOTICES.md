@@ -123,6 +123,11 @@ Used via metadata index (`ascii-catalog.js`), vendored local MIT modules (`vendo
   - `onnxruntime` (**MIT**) — ONNX Runtime (`Depth-Anything-V2-Small` CPU & DirectML/CUDA inference)
   - `torch` / `torchvision` (**BSD-3-Clause**) — GPU/CPU tensor runtime for `Video-Depth-Anything-Small`
 
+## 9. Phase 3 WebCodecs & Browser Depth Modules (`studio-export.js`, `ascii-3d-web.js`, `vendor/mediabunny/`)
+- **First-party MIT Web Modules:** `studio-export.js` and `ascii-3d-web.js` are licensed under **MIT**.
+- **Mediabunny (`vendor/mediabunny/mediabunny.min.mjs`, `v1.66.8`):** Included strictly as an **unmodified** prebuilt dependency (`MPL-2.0`, Copyright (c) 2026-present Vanilagy and contributors; license preserved at `vendor/mediabunny/LICENSE`) for deterministic WebCodecs frame-by-frame MP4/WebM muxing.
+- **Browser Depth Inference (`@huggingface/transformers@3.8.1`, CDN ESM):** Loaded dynamically on demand under **Apache-2.0** to evaluate `onnx-community/depth-anything-v2-small` (**Apache-2.0**) cleanly inside the user's browser via WebGPU/WASM (following `BeatAPI/depth-video-studio`, MIT).
+
 ### Explicit Do-Not-Copy List
 - **Lively Wallpaper** (`GPL-3.0`) — DO NOT COPY.
 - **DepthFlow** (`AGPL-3.0`) — DO NOT COPY.

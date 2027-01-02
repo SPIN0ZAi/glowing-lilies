@@ -43,11 +43,12 @@
       </p>
 
       <div class="gen-form">
-        <!-- 3-Mode Studio Switcher -->
+        <!-- 4-Mode Studio Switcher -->
         <div id="gen-mode-tabs" class="mode-tabs" role="tablist" aria-label="Studio mode">
           <button id="tab-scene" class="mode-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-scene" tabindex="0" data-mode="scene">Bouquets (13)</button>
           <button id="tab-library" class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-library" tabindex="-1" data-mode="library">734 ASCII Worlds</button>
           <button id="tab-photo" class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-photo" tabindex="-1" data-mode="photo">Animate Photo</button>
+          <button id="tab-ascii3d" class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-ascii3d" tabindex="-1" data-mode="ascii3d">ASCII 3D</button>
         </div>
 
         <!-- PANEL 1: 13 3D Bouquets, Themes & 143-Lang Rose -->
@@ -138,6 +139,54 @@
             autocomplete="off"
             placeholder="Optional glowing interior word (e.g. aurora, love, Sarah)"
           />
+        </div>
+
+        <!-- PANEL 4: Local Photo / WebGPU Video -> ASCII 3D Studio -->
+        <div id="panel-ascii3d" class="scene-picker-section hidden" role="tabpanel" aria-labelledby="tab-ascii3d">
+          <div class="scene-picker-head">
+            <span class="gen-colors-label">ASCII 3D Studio</span>
+            <span id="a3d-gpu-badge" class="a3d-gpu-badge">Checking WebGPU…</span>
+          </div>
+          <p class="a3d-notice">
+            Runs <strong>100% locally in your browser</strong> — nothing is uploaded. Photos use Depth Anything V2 Small (WebGPU/WASM + offline fast depth); short video clips require WebGPU. Single camera gives 2.5D depth.
+          </p>
+          <div id="a3d-dropzone" class="photo-dropzone" tabindex="0" role="button" aria-label="Choose a photo or short video clip for local ASCII 3D">
+            <input id="a3d-file-input" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" class="sr-only" />
+            <img id="a3d-preview-img" class="photo-preview-thumb hidden" alt="ASCII 3D input preview" />
+            <div id="a3d-drop-prompt" class="photo-drop-prompt">
+              <span class="photo-drop-title">Drop photo or short video clip (≤10s), or click to browse</span>
+              <span class="photo-drop-hint">Processed locally via WebGL2 / WebGPU · zero uploads</span>
+            </div>
+          </div>
+          <div class="photo-starters">
+            <span class="gen-colors-label">Starters:</span>
+            <button class="starter-pill is-active" type="button" data-a3d-sample="alley" aria-pressed="true">Dark Alley</button>
+            <button class="starter-pill" type="button" data-a3d-sample="aurora" aria-pressed="false">Aurora</button>
+            <button class="starter-pill" type="button" data-a3d-sample="nebula" aria-pressed="false">Cosmic Lotus</button>
+          </div>
+          <div class="gen-row-split">
+            <div class="photo-ctrl-group">
+              <span class="gen-colors-label">Style</span>
+              <div id="a3d-style-pills" class="pill-row">
+                <button class="mini-pill-btn is-active" type="button" data-a3dstyle="alley" aria-pressed="true">Alley</button>
+                <button class="mini-pill-btn" type="button" data-a3dstyle="velvet" aria-pressed="false">Velvet</button>
+                <button class="mini-pill-btn" type="button" data-a3dstyle="stardust" aria-pressed="false">Stardust</button>
+                <button class="mini-pill-btn" type="button" data-a3dstyle="neon-silk" aria-pressed="false">Neon</button>
+                <button class="mini-pill-btn" type="button" data-a3dstyle="matrix" aria-pressed="false">Matrix</button>
+                <button class="mini-pill-btn" type="button" data-a3dstyle="mono" aria-pressed="false">Mono</button>
+              </div>
+            </div>
+            <div class="photo-ctrl-group">
+              <span class="gen-colors-label">Camera</span>
+              <div id="a3d-camera-pills" class="pill-row">
+                <button class="mini-pill-btn is-active" type="button" data-cam="orbit" aria-pressed="true">Orbit</button>
+                <button class="mini-pill-btn" type="button" data-cam="dolly" aria-pressed="false">Dolly</button>
+                <button class="mini-pill-btn" type="button" data-cam="parallax" aria-pressed="false">Parallax</button>
+                <button class="mini-pill-btn" type="button" data-cam="fly-in" aria-pressed="false">Fly-In</button>
+              </div>
+            </div>
+          </div>
+          <div id="a3d-status-line" class="scene-active-sub" role="status" aria-live="polite">Ready · Starter Dark Alley 2.5D</div>
         </div>
 
         <label class="sr-only" for="name-input">Recipient name</label>
@@ -249,7 +298,7 @@
         <button id="stage-export-btn" class="stage-pill" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="export-menu" title="Save a PNG snapshot or record a short video loop">Export &#9662;</button>
         <div id="export-menu" class="export-menu hidden" role="menu" aria-label="Export your scene">
           <button id="export-png-btn" class="export-item" type="button" role="menuitem">Save PNG snapshot</button>
-          <button id="export-rec-btn" class="export-item" type="button" role="menuitem">Record 8s loop</button>
+          <button id="export-rec-btn" class="export-item" type="button" role="menuitem">Export 8s Video</button>
         </div>
         <span id="export-status" class="export-status hidden" role="status" aria-live="polite"></span>
       </span>
@@ -321,6 +370,8 @@
   <script src="ascii-catalog.js"></script>
   <script src="ascii-library-gl.js"></script>
   <script src="photo-engine-gl.js"></script>
+  <script src="studio-export.js"></script>
+  <script src="ascii-3d-web.js"></script>
   <script src="koinox/blue-lily.js"></script>
   <script src="koinox/christmas-tree.js"></script>
   <script src="koinox/flame-lily.js"></script>
