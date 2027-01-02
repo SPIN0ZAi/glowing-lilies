@@ -3,6 +3,12 @@ dist/
 apps/desktop/dist/
 apps/desktop/src-tauri/target/
 
+# Python bytecode & Studio chunk work dirs
+__pycache__/
+*.py[cod]
+*$py.class
+*.work/
+
 # Local tooling / dependencies / Python venvs
 node_modules/
 .venv/

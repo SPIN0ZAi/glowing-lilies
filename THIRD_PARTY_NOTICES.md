@@ -106,6 +106,23 @@ Used via metadata index (`ascii-catalog.js`), vendored local MIT modules (`vendo
 | [`Vanilagy/mediabunny`](https://github.com/Vanilagy/mediabunny) | **MPL-2.0** | Allowed **ONLY** as an unmodified package dependency |
 | [`joelibaceta/video-to-ascii`](https://github.com/joelibaceta/video-to-ascii) | MIT (`Copyright (c) 2018 Joel Ibaceta`) | Allowed |
 
+## 8. Python ASCII 3D Studio Engine & Kernels (`engine/`, `kernels/`)
+- **First-party MIT Engine & Kernels:** `engine/studio.py`, `engine/studio_cli.py`, `engine/requirements.txt`, `engine/luminous_studio/*.py`, `kernels/__init__.py`, `kernels/*.py`, and `kernels/mojo/glyph_kernels.mojo` are licensed under **MIT**.
+- **Vendored Inference Modules (`engine/third_party/vda/**`):** Modified inference code from [`DepthAnything/Video-Depth-Anything`](https://github.com/DepthAnything/Video-Depth-Anything) (`Copyright (2025) Bytedance Ltd. and/or its affiliates`), licensed under **Apache-2.0** (full notice preserved at `engine/third_party/vda/LICENSE`; `easydict` removed in `dpt_temporal.py` in favor of standard Python `dict`). Paired strictly with `depth-anything/Video-Depth-Anything-Small` (**Apache-2.0**) and `onnx-community/depth-anything-v2-small` (**Apache-2.0**); noncommercial Base/Large/Giant checkpoints are never used.
+- **Python Package Dependencies (`engine/requirements.txt`):**
+  - `numpy` (**BSD-3-Clause**) — array math & reference kernels
+  - `pillow` (**MIT-CMU**) — bitmap font glyph atlas & title rasterization
+  - `opencv-python-headless` (**Apache-2.0**) — CLAHE dark-footage enhancement & Sobel gradients
+  - `moderngl` (**MIT**) — headless OpenGL 3.3 instanced 3D quad & bloom rendering
+  - `huggingface-hub` (**Apache-2.0**) — on-demand Apache-2.0 `Small` depth checkpoint fetching
+  - `tqdm` (**MPL-2.0**, unmodified pip dependency; contains dual MIT-licensed portions upstream) — Video-Depth-Anything progress iteration
+  - `einops` (**MIT**) — tensor reshaping for VDA temporal attention
+  - `safetensors` (**Apache-2.0**) — safe tensor serialization
+  - `arabic-reshaper` (**MIT**) — contextual Arabic shaping for bilingual names/titles
+  - `uharfbuzz` (**Apache-2.0**) — HarfBuzz bindings for typography verification
+  - `onnxruntime` (**MIT**) — ONNX Runtime (`Depth-Anything-V2-Small` CPU & DirectML/CUDA inference)
+  - `torch` / `torchvision` (**BSD-3-Clause**) — GPU/CPU tensor runtime for `Video-Depth-Anything-Small`
+
 ### Explicit Do-Not-Copy List
 - **Lively Wallpaper** (`GPL-3.0`) — DO NOT COPY.
 - **DepthFlow** (`AGPL-3.0`) — DO NOT COPY.

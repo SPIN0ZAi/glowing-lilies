@@ -62,7 +62,15 @@ function main() {
 
   function walk(dir) {
     for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (ent.name === ".git" || ent.name === "node_modules" || ent.name === "dist") continue;
+      if (
+        ent.name === ".git" ||
+        ent.name === "node_modules" ||
+        ent.name === "dist" ||
+        ent.name === ".venv" ||
+        ent.name === ".vercel" ||
+        ent.name === "__pycache__" ||
+        ent.name === "target"
+      ) continue;
       const full = path.join(dir, ent.name);
       if (ent.isDirectory()) {
         walk(full);

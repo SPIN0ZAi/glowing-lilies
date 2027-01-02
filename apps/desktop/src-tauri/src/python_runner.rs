@@ -280,6 +280,260 @@ pub fn run_art_script_video(
     Ok(task_ret)
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StudioProgressEvent {
+    pub task_id: String,
+    pub stage: String,
+    pub percent: f64,
+    pub fps: Option<f64>,
+    pub eta_sec: Option<f64>,
+    pub message: String,
+    pub preview_path: Option<String>,
+    pub output_path: Option<String>,
+    pub done: bool,
+    pub ok: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct StudioRenderArgs {
+    pub input_path: PathBuf,
+    pub output_mp4: PathBuf,
+    pub preview_jpg: PathBuf,
+    pub style: String,
+    pub camera: String,
+    pub preset: String,
+    pub title: String,
+    pub loop_video: bool,
+}
+
+pub fn run_studio_render(
+    app: AppHandle,
+    proc_state: Arc<Mutex<Option<Child>>>,
+    args: StudioRenderArgs,
+) -> Result<String, String> {
+    if let Ok(guard) = proc_state.lock() {
+        if guard.is_some() {
+            return Err("Another Python / Studio render is already running. Cancel it first.".into());
+        }
+    }
+
+    let repo_root = find_repo_root().ok_or_else(|| {
+        "Could not locate repository root (python-engine/run.py)".to_string()
+    })?;
+    let cli_path = ["studio_cli.py", "studio.py"]
+        .iter()
+        .map(|f| repo_root.join("engine").join(f))
+        .find(|p| p.is_file())
+        .ok_or_else(|| "Studio CLI (engine/studio_cli.py) not found".to_string())?;
+    let python = find_python_executable(Some(&repo_root))
+        .ok_or_else(|| "Python interpreter not found on PATH or .venv".to_string())?;
+
+    if !args.input_path.is_file() {
+        return Err(format!("Input file not found: {}", args.input_path.display()));
+    }
+    if let Some(parent) = args.output_mp4.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+
+    let task_id = format!(
+        "studio-{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0)
+    );
+    let task_ret = task_id.clone();
+
+    thread::spawn(move || {
+        let _ = app.emit(
+            "desktop://studio-progress",
+            StudioProgressEvent {
+                task_id: task_id.clone(),
+                stage: "init".into(),
+                percent: 0.0,
+                fps: None,
+                eta_sec: None,
+                message: format!("Starting Studio render ({}, {}, {})...", args.preset, args.style, args.camera),
+                preview_path: None,
+                output_path: None,
+                done: false,
+                ok: true,
+            },
+        );
+
+        let mut cmd = Command::new(&python);
+        cmd.current_dir(&repo_root)
+            .arg(&cli_path)
+            .arg("render")
+            .arg("--input")
+            .arg(&args.input_path)
+            .arg("--output")
+            .arg(&args.output_mp4)
+            .arg("--style")
+            .arg(&args.style)
+            .arg("--camera")
+            .arg(&args.camera)
+            .arg("--preset")
+            .arg(&args.preset)
+            .arg("--preview-file")
+            .arg(&args.preview_jpg)
+            .arg("--json-progress")
+            .arg("--resume");
+        if !args.title.trim().is_empty() {
+            cmd.arg("--title").arg(args.title.trim());
+        }
+        if args.loop_video {
+            cmd.arg("--loop");
+        }
+        cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
+
+        let mut child = match cmd.spawn() {
+            Ok(c) => c,
+            Err(e) => {
+                let _ = app.emit(
+                    "desktop://studio-progress",
+                    StudioProgressEvent {
+                        task_id,
+                        stage: "error".into(),
+                        percent: 0.0,
+                        fps: None,
+                        eta_sec: None,
+                        message: format!("Failed to start Studio CLI: {e}"),
+                        preview_path: None,
+                        output_path: None,
+                        done: true,
+                        ok: false,
+                    },
+                );
+                return;
+            }
+        };
+
+        let stdout = child.stdout.take();
+        let stderr = child.stderr.take();
+        if let Ok(mut g) = proc_state.lock() {
+            *g = Some(child);
+        }
+
+        let err_lines = Arc::new(Mutex::new(Vec::<String>::new()));
+        let err_clone = Arc::clone(&err_lines);
+        let err_handle = stderr.map(|se| {
+            thread::spawn(move || {
+                let reader = BufReader::new(se);
+                for line in reader.lines().map_while(Result::ok) {
+                    if let Ok(mut v) = err_clone.lock() {
+                        v.push(line);
+                        if v.len() > 24 {
+                            v.remove(0);
+                        }
+                    }
+                }
+            })
+        });
+
+        let mut saw_complete = false;
+        if let Some(out) = stdout {
+            let reader = BufReader::new(out);
+            for line in reader.lines().map_while(Result::ok) {
+                if let Ok(val) = serde_json::from_str::<serde_json::Value>(&line) {
+                    let kind = val.get("type").and_then(|v| v.as_str()).unwrap_or("log");
+                    if kind == "complete" {
+                        saw_complete = true;
+                    }
+                    let ev = StudioProgressEvent {
+                        task_id: task_id.clone(),
+                        stage: kind.to_string(),
+                        percent: val.get("percent").and_then(|v| v.as_f64()).unwrap_or(if saw_complete { 100.0 } else { 0.0 }),
+                        fps: val.get("fps").and_then(|v| v.as_f64()),
+                        eta_sec: val.get("eta_sec").and_then(|v| v.as_f64()),
+                        message: val.get("message").and_then(|v| v.as_str()).unwrap_or(&line).to_string(),
+                        preview_path: val.get("preview_path").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                        output_path: val.get("output_path").and_then(|v| v.as_str()).map(|s| s.to_string()),
+                        done: saw_complete,
+                        ok: true,
+                    };
+                    let _ = app.emit("desktop://studio-progress", ev);
+                } else {
+                    let _ = app.emit(
+                        "desktop://studio-progress",
+                        StudioProgressEvent {
+                            task_id: task_id.clone(),
+                            stage: "log".into(),
+                            percent: 0.0,
+                            fps: None,
+                            eta_sec: None,
+                            message: line,
+                            preview_path: None,
+                            output_path: None,
+                            done: false,
+                            ok: true,
+                        },
+                    );
+                }
+            }
+        }
+
+        if let Some(eh) = err_handle {
+            let _ = eh.join();
+        }
+
+        let status_res = if let Ok(mut g) = proc_state.lock() {
+            g.take().map(|mut ch| ch.wait())
+        } else {
+            None
+        };
+
+        if saw_complete {
+            return;
+        }
+
+        let err_tail = err_lines
+            .lock()
+            .map(|v| v.join("\n"))
+            .unwrap_or_default();
+
+        let (stage, ok, msg, out_p) = match status_res {
+            Some(Ok(st)) if st.success() && args.output_mp4.is_file() => (
+                "complete",
+                true,
+                format!("Studio render complete: {}", args.output_mp4.display()),
+                Some(args.output_mp4.to_string_lossy().to_string()),
+            ),
+            Some(Ok(st)) => (
+                "error",
+                false,
+                format!(
+                    "Studio exited with status {}{}",
+                    st.code().unwrap_or(-1),
+                    if err_tail.is_empty() { "".into() } else { format!(":\n{err_tail}") }
+                ),
+                None,
+            ),
+            Some(Err(e)) => ("error", false, format!("Studio process wait error: {e}"), None),
+            None => ("cancelled", false, "Studio render cancelled cleanly. Chunks preserved for resume.".into(), None),
+        };
+
+        let _ = app.emit(
+            "desktop://studio-progress",
+            StudioProgressEvent {
+                task_id,
+                stage: stage.into(),
+                percent: if ok { 100.0 } else { 0.0 },
+                fps: None,
+                eta_sec: None,
+                message: msg,
+                preview_path: None,
+                output_path: out_p,
+                done: true,
+                ok,
+            },
+        );
+    });
+
+    Ok(task_ret)
+}
+
 pub fn renders_dir(app: &AppHandle) -> PathBuf {
     app.path()
         .app_data_dir()

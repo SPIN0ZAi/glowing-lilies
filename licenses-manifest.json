@@ -9,7 +9,8 @@
     "Zlib",
     "Unlicense",
     "OFL-1.1",
-    "Public-Domain-US-Gov"
+    "Public-Domain-US-Gov",
+    "MIT-CMU"
   ],
   "allowedUnmodifiedDependencyLicenses": [
     "MPL-2.0"
@@ -445,6 +446,56 @@
       "source": "https://github.com/koinoxlovesentropy/two-worlds",
       "noticeSection": "Underlying Data in `koinox/assets/two-worlds/`",
       "releaseEligible": false
+    },
+    {
+      "pattern": "engine/studio.py",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026-2027 Soulaimane Ben Louaret",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels",
+      "releaseEligible": true
+    },
+    {
+      "pattern": "engine/studio_cli.py",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026-2027 Soulaimane Ben Louaret",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels",
+      "releaseEligible": true
+    },
+    {
+      "pattern": "engine/requirements.txt",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026-2027 Soulaimane Ben Louaret",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels",
+      "releaseEligible": true
+    },
+    {
+      "pattern": "engine/luminous_studio/*.py",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026-2027 Soulaimane Ben Louaret",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels",
+      "releaseEligible": true
+    },
+    {
+      "pattern": "engine/third_party/vda/**",
+      "license": "Apache-2.0",
+      "copyright": "Copyright (2025) Bytedance Ltd. and/or its affiliates",
+      "source": "https://github.com/DepthAnything/Video-Depth-Anything",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels",
+      "releaseEligible": true
+    },
+    {
+      "pattern": "kernels/*.py",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026-2027 Soulaimane Ben Louaret",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels",
+      "releaseEligible": true
+    },
+    {
+      "pattern": "kernels/mojo/*.mojo",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026-2027 Soulaimane Ben Louaret",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels",
+      "releaseEligible": true
     }
   ],
   "externalDependencies": [
@@ -556,6 +607,84 @@
       "matchHostOrPkg": "windows",
       "license": "MIT",
       "noticeSection": "6. Desktop Shell & Dependencies"
+    },
+    {
+      "id": "numpy",
+      "matchHostOrPkg": "numpy",
+      "license": "BSD-3-Clause",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels"
+    },
+    {
+      "id": "pillow",
+      "matchHostOrPkg": "pillow",
+      "license": "MIT-CMU",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels"
+    },
+    {
+      "id": "opencv-python-headless",
+      "matchHostOrPkg": "opencv-python-headless",
+      "license": "Apache-2.0",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels"
+    },
+    {
+      "id": "moderngl",
+      "matchHostOrPkg": "moderngl",
+      "license": "MIT",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels"
+    },
+    {
+      "id": "huggingface-hub",
+      "matchHostOrPkg": "huggingface-hub",
+      "license": "Apache-2.0",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels"
+    },
+    {
+      "id": "tqdm",
+      "matchHostOrPkg": "tqdm",
+      "license": "MPL-2.0",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels"
+    },
+    {
+      "id": "einops",
+      "matchHostOrPkg": "einops",
+      "license": "MIT",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels"
+    },
+    {
+      "id": "safetensors",
+      "matchHostOrPkg": "safetensors",
+      "license": "Apache-2.0",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels"
+    },
+    {
+      "id": "arabic-reshaper",
+      "matchHostOrPkg": "arabic-reshaper",
+      "license": "MIT",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels"
+    },
+    {
+      "id": "uharfbuzz",
+      "matchHostOrPkg": "uharfbuzz",
+      "license": "Apache-2.0",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels"
+    },
+    {
+      "id": "onnxruntime",
+      "matchHostOrPkg": "onnxruntime",
+      "license": "MIT",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels"
+    },
+    {
+      "id": "torch",
+      "matchHostOrPkg": "torch",
+      "license": "BSD-3-Clause",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels"
+    },
+    {
+      "id": "torchvision",
+      "matchHostOrPkg": "torchvision",
+      "license": "BSD-3-Clause",
+      "noticeSection": "8. Python ASCII 3D Studio Engine & Kernels"
     }
   ]
 }

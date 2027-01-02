@@ -1,7 +1,7 @@
 # Repository Map (`docs/agent/MAP.md`)
 
-Updated: Phase 0 (`phase-0/license-cleanup`).  
-Web stack: Vanilla JS + WebGL2 (`#version 300 es`), zero build step for browser serving.
+Updated: Phase 2 (`phase-2/python-ascii-3d-studio`).  
+Web stack: Vanilla JS + WebGL2 (`#version 300 es`), zero build step for browser serving. Desktop: Tauri 2 + Python ASCII 3D Studio sidecar.
 
 ## Core Web Entry & Routing
 - `index.html`: Studio generator UI, themed question gate, WebGL2 canvas stage, music dock, creator footer. Loads Google Fonts (`Amiri`, `Cormorant Garamond`, `JetBrains Mono`, `Plus Jakarta Sans`).
@@ -28,8 +28,20 @@ Web stack: Vanilla JS + WebGL2 (`#version 300 es`), zero build step for browser 
 - `apps/desktop/src-tauri/src/backdrop.rs`: Windows DWM Acrylic/Mica dark glass + Win10 `SetWindowCompositionAttribute` fallback + high-contrast & reduced-motion detection (adapted from `SPIN0ZAi/nup-extractor`).
 - `apps/desktop/src-tauri/src/power_monitor.rs`: Battery saver (`GetSystemPowerStatus`), fullscreen app focus detector, lock-screen detection, HKCU Run autostart toggle (OFF by default).
 - `apps/desktop/src-tauri/src/media_server.rs`: Local HTTP/1.1 `Range` media server for offline looping MP4/WebM & Studio renders.
-- `apps/desktop/src-tauri/src/python_runner.rs`: Environment probe + async `python-engine/run.py --video <out.mp4>` runner.
-- `apps/desktop/src/{index.html,styles.css,main.js,wallpaper.html}`: Dark glass sidebar shell (Gallery, Studio, Settings), live hover preview, offline desktop wallpaper bridge.
+- `apps/desktop/src-tauri/src/python_runner.rs`: Environment probe, async `python-engine/run.py --video` runner, and `run_studio_render` streaming `desktop://studio-progress` (percentage, FPS, ETA, live preview, cancel).
+- `apps/desktop/src/{index.html,styles.css,main.js,wallpaper.html}`: Dark glass sidebar shell (Gallery, Studio with progress/cancel/live-preview, Settings), live hover preview, offline desktop wallpaper bridge.
+
+## Phase 2 Python Sidecar & Kernels (`engine/`, `kernels/`)
+- `engine/studio.py`, `engine/studio_cli.py`: CLI entrypoints (`render`, `env`, `presets`).
+- `engine/luminous_studio/config.py`: `PRESETS` (`preview` 720p, `high` 1440p, `cinema` 4K60 2x SSAA), `STYLES` (`alley`, `velvet`, `stardust`, `neon-silk`, `matrix`, `mono`), `CAMERA_PRESETS` (`dolly`, `orbit`, `parallax`, `fly-in`).
+- `engine/luminous_studio/ffmpeg_io.py`: `probe_media`, chunked streaming decode `iter_video_chunks`, hardware probe `detect_video_encoder` (`h264_nvenc` / `hevc_nvenc` / `av1_nvenc` -> `libx264` CPU fallback), `ChunkVideoWriter`, audio-preserving `concat_and_mux_audio`.
+- `engine/luminous_studio/preprocess.py`: CIELAB adaptive gamma + CLAHE dark-footage enhancement (`enhance_dark_frame`) and cell Sobel extraction (`extract_cell_features`).
+- `engine/luminous_studio/depth_estimator.py`: Hardware-aware `detect_compute_backend` (`cuda`, DirectML `dml`, `cpu`) + `StudioDepthEstimator` using Apache-2.0 `Video-Depth-Anything-Small` (video) and `onnx-community/depth-anything-v2-small` ONNX (images/DirectML/CPU).
+- `engine/third_party/vda/**`: Vendored Apache-2.0 `Video-Depth-Anything` inference modules (`easydict` replaced with `dict`).
+- `engine/luminous_studio/arabic_title.py`: Contextual Arabic shaping (`arabic_reshaper`) + BiDi visual ordering + bitmap rasterization (`render_title_mask`).
+- `engine/luminous_studio/renderer_gl.py`: `Ascii3DRenderer` — headless OpenGL 3.3 `moderngl` instanced 3D glyph quads, camera projection, mip-sampled DoF, dual-scale bloom, ACES tonemap, 2x SSAA, and 3D title particle assembly.
+- `engine/luminous_studio/cli.py`: Chunked pipeline orchestrator supporting `--resume`, `--loop` crossfade, `--preview-file`, `--snap-dir`, and `--json-progress`.
+- `kernels/numpy_kernels.py`, `kernels/test_kernels.py`, `kernels/mojo/glyph_kernels.mojo`, `kernels/mojo_bridge.py`: Vectorized glyph hysteresis & temporal depth smoothing kernels + optional WSL2 Mojo probe/benchmark.
 - `scripts/build-desktop-web.mjs`: Stages release-compliant MIT web scenes + desktop shell into `apps/desktop/dist/` (strips online Google Fonts links for offline execution).
 - `photo-engine-gl.js`: `window.PhotoEngineGL` (`generateSampleCanvas`, `loadImageFromBlobOrUrl`, `encodeCompactShareDataUrl`, `analyzePhotoFeatures`, `createPhotoSimulation`) — photo-to-ASCII/stardust WebGL2 visual reference (`bloom`, `aurora`, `ripple`, `parallax`).
 
