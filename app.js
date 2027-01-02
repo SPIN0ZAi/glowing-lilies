@@ -2,20 +2,23 @@
   "use strict";
 
   const params = new URLSearchParams(window.location.search);
-  const rawName = (params.get("name") || params.get("n") || "").trim().slice(0, 36);
+  let rawName = (params.get("name") || params.get("n") || "").trim().slice(0, 36);
   const rawSong = (params.get("song") || params.get("s") || "").trim().slice(0, 240);
   const rawMsg = (params.get("msg") || params.get("m") || "").trim().slice(0, 120);
-  const rawColor = (params.get("c") || params.get("color") || "auto").trim().toLowerCase();
+  let rawColor = (params.get("c") || params.get("color") || "auto").trim().toLowerCase();
   const rawScene = (params.get("v") || params.get("scene") || "lilies").trim().toLowerCase();
   const rawRoseStyle = (params.get("rstyle") || "stardust").trim().toLowerCase();
   const rawLib = (params.get("lib") || "").trim().replace(/[^a-z0-9-]/gi, "").toLowerCase();
   const rawStyle = (params.get("style") || "glow").trim().toLowerCase();
   const rawLook = (params.get("look") || "original").trim().toLowerCase();
-  const rawSample = (params.get("sample") || "").trim().toLowerCase();
-  const rawPhotoKey = (params.get("pk") || "").trim().replace(/[^a-z0-9_-]/gi, "");
+  let rawSample = (params.get("sample") || "").trim().toLowerCase();
+  let rawPhotoKey = (params.get("pk") || "").trim().replace(/[^a-z0-9_-]/gi, "");
   const rawMotion = (params.get("mot") || "bloom").trim().toLowerCase();
   const rawSurface = (params.get("surf") || "glyphs").trim().toLowerCase();
   const rawWord = (params.get("w") || "").trim().slice(0, 16);
+  let isAscii3DMode = params.get("a3d") === "1";
+  let rawA3dCam = (params.get("cam") || "orbit").trim().toLowerCase();
+  let rawA3dStyle = (params.get("a3dstyle") || "alley").trim().toLowerCase();
   const isWallpaperMode = params.get("wallpaper") === "1";
   const isEmbedPreview = params.get("preview") === "1";
   const isChromeless = isWallpaperMode || isEmbedPreview;
@@ -32,9 +35,9 @@
     }
   }
 
-  const isPhotoMode = Boolean(hashPhotoUrl || rawSample || rawPhotoKey);
-  const isLibMode = !isPhotoMode && Boolean(rawLib);
-  const isSharedExperience = rawName.length > 0 || isPhotoMode || isLibMode || isChromeless;
+  let isPhotoMode = !isAscii3DMode && Boolean(hashPhotoUrl || rawSample || rawPhotoKey);
+  const isLibMode = !isAscii3DMode && !isPhotoMode && Boolean(rawLib);
+  let isSharedExperience = rawName.length > 0 || isAscii3DMode || isPhotoMode || isLibMode || isChromeless;
 
   const SCENE_ICONS = {
     lily: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2.2 3.2 2.2 6.2 0 9-2.2-2.8-2.2-5.8 0-9Z"/><path d="M19.8 7.5c-3.7-.3-6.2 1.3-7.8 4.5 3.6.7 6.3-.8 7.8-4.5Z"/><path d="M4.2 7.5c3.7-.3 6.2 1.3 7.8 4.5-3.6.7-6.3-.8-7.8-4.5Z"/><path d="M18.2 15.8c-1.8-2.6-3.9-3.9-6.2-3.8 1.2 2.8 3.3 4 6.2 3.8Z"/><path d="M5.8 15.8c1.8-2.6 3.9-3.9 6.2-3.8-1.2 2.8-3.3 4-6.2 3.8Z"/><path d="M12 12v9"/></svg>`,
@@ -230,6 +233,16 @@
   const panelScene = document.getElementById("panel-scene");
   const panelLibrary = document.getElementById("panel-library");
   const panelPhoto = document.getElementById("panel-photo");
+  const panelAscii3d = document.getElementById("panel-ascii3d");
+
+  const a3dGpuBadge = document.getElementById("a3d-gpu-badge");
+  const a3dDropzone = document.getElementById("a3d-dropzone");
+  const a3dFileInput = document.getElementById("a3d-file-input");
+  const a3dPreviewImg = document.getElementById("a3d-preview-img");
+  const a3dDropPrompt = document.getElementById("a3d-drop-prompt");
+  const a3dStylePills = document.getElementById("a3d-style-pills");
+  const a3dCameraPills = document.getElementById("a3d-camera-pills");
+  const a3dStatusLine = document.getElementById("a3d-status-line");
 
   const scenePicker = document.getElementById("scene-picker");
   const sceneActiveSub = document.getElementById("scene-active-sub");
@@ -332,6 +345,9 @@
   let recordMime = "";
   let recordStart = 0;
   let exportStatusTimer = null;
+  let isExporting = false;
+  let exportCancelled = false;
+  let lastExportResult = null;
 
   function parseSongUrl(raw) {
     if (!raw) return null;
@@ -404,6 +420,16 @@
     let selectedPhotoKey = "";      // &pk=<localStorage key>
     let selectedMotion = "bloom";
     let selectedSurface = "glyphs";
+
+    // ASCII 3D Studio state
+    let selectedA3dSample = "alley";
+    let selectedA3dStyle = "alley";
+    let selectedA3dCam = "orbit";
+    let selectedA3dPhotoHash = "";
+    let selectedA3dPhotoKey = "";
+    let localA3dSeq = null;
+    let a3dBusy = false;
+    let a3dWebGpuOk = false;
 
     // 1. Populate 13 Bouquet/Occasion chips
     if (scenePicker) {
@@ -537,7 +563,7 @@
         // Remove photos beyond the newest 3 BEFORE writing the new one, so full storage
         // is reclaimed first; if the new photo is larger than the freed slot, evict the
         // oldest kept photo too and retry.
-        for (;;) {
+        for (; ;) {
           const keep = new Set(order);
           for (let i = localStorage.length - 1; i >= 0; i--) {
             const key = localStorage.key(i);
@@ -646,6 +672,17 @@
         if (nameVal) u.searchParams.set("name", nameVal);
         u.searchParams.set("lib", selectedLibSlug);
         if (libGlowStyle !== "glow") u.searchParams.set("style", libGlowStyle);
+      } else if (genMode === "ascii3d") {
+        u.searchParams.set("a3d", "1");
+        if (nameVal) u.searchParams.set("name", nameVal);
+        u.searchParams.set("a3dstyle", selectedA3dStyle);
+        u.searchParams.set("cam", selectedA3dCam);
+        if (selectedA3dPhotoHash) {
+          if (selectedA3dPhotoKey) u.searchParams.set("pk", selectedA3dPhotoKey);
+          u.hash = "p=" + encodeURIComponent(selectedA3dPhotoHash);
+        } else {
+          u.searchParams.set("sample", selectedA3dSample || "alley");
+        }
       } else {
         if (nameVal) u.searchParams.set("name", nameVal);
         if (selectedPhotoHashData) {
@@ -684,6 +721,9 @@
         if (libActiveName && info) libActiveName.textContent = info.name;
         if (msgInput) msgInput.placeholder = "Optional: Custom gate question (use {name})";
         applyTheme(selectedColor, "lilies");
+      } else if (genMode === "ascii3d") {
+        if (msgInput) msgInput.placeholder = "Optional: Custom gate question (use {name})";
+        applyTheme(selectedColor, "lilies");
       } else {
         if (msgInput) msgInput.placeholder = "Optional: Custom gate question (use {name})";
         applyTheme(selectedColor, "orchids");
@@ -712,7 +752,7 @@
     }
 
     function setupRovingRadioGroup(container, itemSelector, { onSelect, columns = () => 1 } = {}) {
-      if (!container) return { refresh: () => {} };
+      if (!container) return { refresh: () => { } };
       const getItems = () => Array.from(container.querySelectorAll(itemSelector));
       const getActiveIndex = (items) => {
         const selected = items.findIndex((el) => el.getAttribute("aria-checked") === "true");
@@ -794,6 +834,7 @@
       panelScene.classList.toggle("hidden", newMode !== "scene");
       panelLibrary.classList.toggle("hidden", newMode !== "library");
       panelPhoto.classList.toggle("hidden", newMode !== "photo");
+      if (panelAscii3d) panelAscii3d.classList.toggle("hidden", newMode !== "ascii3d");
       syncCopyText();
       syncUrl();
     }
@@ -1086,8 +1127,195 @@
 
     btnPreview.addEventListener("click", () => {
       if (!validateBeforeAction()) return;
+      if (genMode === "ascii3d" && localA3dSeq) {
+        rawName = nameInput.value.trim().slice(0, 36);
+        rawColor = selectedColor || "auto";
+        rawA3dCam = selectedA3dCam;
+        rawA3dStyle = selectedA3dStyle;
+        isAscii3DMode = true;
+        isPhotoMode = false;
+        isSharedExperience = true;
+        window.__LUMINOUS_LOCAL_A3D__ = localA3dSeq;
+        initBouquetMode();
+        return;
+      }
       window.location.href = buildActiveShareUrl(true);
     });
+
+    function applyA3dStarter(kind, opts = {}) {
+      if (!window.Ascii3DWeb) return;
+      selectedA3dSample = kind;
+      selectedA3dPhotoHash = "";
+      selectedA3dPhotoKey = "";
+      localA3dSeq = null;
+      const cv = kind === "alley"
+        ? window.Ascii3DWeb.generateAlleySampleCanvas()
+        : (window.PhotoEngineGL ? window.PhotoEngineGL.generateSampleCanvas(kind) : window.Ascii3DWeb.generateAlleySampleCanvas());
+      if (a3dPreviewImg) {
+        a3dPreviewImg.src = cv.toDataURL("image/png");
+        a3dPreviewImg.classList.remove("hidden");
+      }
+      if (a3dDropPrompt) {
+        a3dDropPrompt.innerHTML = `<span class="photo-drop-title">Starter: ${kind[0].toUpperCase() + kind.slice(1)}</span><span class="photo-drop-hint">Drop any photo or short video clip (≤10s) to replace</span>`;
+      }
+      if (a3dStatusLine) a3dStatusLine.textContent = `Ready · Starter ${kind} (${selectedA3dStyle} · ${selectedA3dCam})`;
+      if (panelAscii3d) {
+        panelAscii3d.querySelectorAll("[data-a3d-sample]").forEach((b) => {
+          const active = b.dataset.a3dSample === kind;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-pressed", String(active));
+        });
+      }
+      syncUrl();
+      if (opts.announce) announce(`ASCII 3D starter: ${kind}`);
+    }
+
+    async function handleA3dFile(file) {
+      if (!file || !window.Ascii3DWeb || a3dBusy) return;
+      const isVid = file.type.startsWith("video/") || /\.(mp4|webm|mov)$/i.test(file.name);
+      const isImg = file.type.startsWith("image/") || /\.(png|jpe?g|webp)$/i.test(file.name);
+      if (!isVid && !isImg) return;
+
+      if (isVid) {
+        if (!a3dWebGpuOk) {
+          if (a3dStatusLine) a3dStatusLine.textContent = "Short-clip video to ASCII 3D requires WebGPU (available in Edge/Chrome 113+). Photo mode works on any browser.";
+          announce("Short-clip video requires WebGPU");
+          return;
+        }
+        a3dBusy = true;
+        if (a3dStatusLine) a3dStatusLine.textContent = `Analyzing ${file.name} locally on WebGPU (Depth Anything V2 Small)...`;
+        try {
+          localA3dSeq = await window.Ascii3DWeb.analyzeVideoToAscii3D(file, {
+            maxDurationSec: 10,
+            sampleFps: 12,
+            onProgress: (msg) => { if (a3dStatusLine) a3dStatusLine.textContent = msg; },
+          });
+          selectedA3dPhotoHash = "";
+          selectedA3dPhotoKey = "";
+          if (a3dDropPrompt) {
+            a3dDropPrompt.innerHTML = `<span class="photo-drop-title">Local Video Ready (${localA3dSeq.width}×${localA3dSeq.height}, ${localA3dSeq.frames.length} depth frames)</span><span class="photo-drop-hint">Click Open link to launch locally — nothing uploaded</span>`;
+          }
+          if (a3dStatusLine) a3dStatusLine.textContent = `Video ready (${localA3dSeq.depthSource}) · Click Open link to preview & export`;
+          announce("Local video analyzed on WebGPU");
+        } catch (err) {
+          localA3dSeq = null;
+          if (a3dStatusLine) a3dStatusLine.textContent = err.message || "Could not analyze local video.";
+        } finally {
+          a3dBusy = false;
+        }
+        return;
+      }
+
+      if (window.PhotoEngineGL) {
+        const objUrl = URL.createObjectURL(file);
+        try {
+          const img = await window.PhotoEngineGL.loadImageFromBlobOrUrl(objUrl);
+          const maxSide = 840;
+          const sc = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+          const w = Math.max(48, Math.round((img.naturalWidth || img.width) * sc));
+          const h = Math.max(48, Math.round((img.naturalHeight || img.height) * sc));
+          const cv = document.createElement("canvas");
+          cv.width = w;
+          cv.height = h;
+          cv.getContext("2d").drawImage(img, 0, 0, w, h);
+
+          const compact = window.PhotoEngineGL.encodeCompactShareDataUrl(cv);
+          const hdUrl = cv.toDataURL("image/webp", 0.85);
+          const pk = Math.random().toString(36).slice(2, 10);
+          cacheUploadedPhoto(pk, hdUrl);
+          selectedA3dPhotoHash = compact;
+          selectedA3dPhotoKey = pk;
+          selectedA3dSample = "";
+          if (a3dPreviewImg) {
+            a3dPreviewImg.src = hdUrl;
+            a3dPreviewImg.classList.remove("hidden");
+          }
+          if (a3dDropPrompt) {
+            a3dDropPrompt.innerHTML = `<span class="photo-drop-title">Photo loaded (${w}×${h})</span><span class="photo-drop-hint">Depth Anything V2 Small runs locally on open</span>`;
+          }
+          localA3dSeq = null;
+          if (a3dStatusLine) a3dStatusLine.textContent = `Photo ready (${w}×${h}) · Depth estimated locally`;
+          if (panelAscii3d) {
+            panelAscii3d.querySelectorAll("[data-a3d-sample]").forEach((b) => {
+              b.classList.remove("is-active");
+              b.setAttribute("aria-pressed", "false");
+            });
+          }
+          syncUrl();
+        } catch (_) {
+          if (a3dStatusLine) a3dStatusLine.textContent = "Could not read that image file.";
+        } finally {
+          URL.revokeObjectURL(objUrl);
+        }
+      }
+    }
+
+    if (panelAscii3d) {
+      if (window.Ascii3DWeb && window.Ascii3DWeb.checkWebGPU) {
+        window.Ascii3DWeb.checkWebGPU().then((gpu) => {
+          a3dWebGpuOk = gpu.available;
+          if (a3dGpuBadge) {
+            a3dGpuBadge.textContent = gpu.available ? "WebGPU Ready" : "Photo Only (No WebGPU)";
+            a3dGpuBadge.classList.toggle("is-ready", gpu.available);
+            a3dGpuBadge.title = gpu.name || "";
+          }
+        });
+      }
+      if (a3dDropzone && a3dFileInput) {
+        a3dDropzone.addEventListener("click", () => a3dFileInput.click());
+        a3dDropzone.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            a3dFileInput.click();
+          }
+        });
+        a3dDropzone.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          a3dDropzone.classList.add("is-drag");
+        });
+        a3dDropzone.addEventListener("dragleave", () => a3dDropzone.classList.remove("is-drag"));
+        a3dDropzone.addEventListener("drop", (e) => {
+          e.preventDefault();
+          a3dDropzone.classList.remove("is-drag");
+          const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (f) handleA3dFile(f);
+        });
+        a3dFileInput.addEventListener("change", () => {
+          const f = a3dFileInput.files && a3dFileInput.files[0];
+          if (f) handleA3dFile(f);
+        });
+      }
+      panelAscii3d.querySelectorAll("[data-a3d-sample]").forEach((b) => {
+        b.addEventListener("click", () => applyA3dStarter(b.dataset.a3dSample, { announce: true }));
+      });
+      if (a3dStylePills) {
+        a3dStylePills.addEventListener("click", (e) => {
+          const b = e.target.closest("[data-a3dstyle]");
+          if (!b) return;
+          selectedA3dStyle = b.dataset.a3dstyle;
+          a3dStylePills.querySelectorAll("[data-a3dstyle]").forEach((el) => {
+            const act = el === b;
+            el.classList.toggle("is-active", act);
+            el.setAttribute("aria-pressed", String(act));
+          });
+          syncUrl();
+        });
+      }
+      if (a3dCameraPills) {
+        a3dCameraPills.addEventListener("click", (e) => {
+          const b = e.target.closest("[data-cam]");
+          if (!b) return;
+          selectedA3dCam = b.dataset.cam;
+          a3dCameraPills.querySelectorAll("[data-cam]").forEach((el) => {
+            const act = el === b;
+            el.classList.toggle("is-active", act);
+            el.setAttribute("aria-pressed", String(act));
+          });
+          syncUrl();
+        });
+      }
+      applyA3dStarter("alley");
+    }
 
     renderLibCategories();
     renderLibGrid();
@@ -1258,13 +1486,19 @@
     ctx2d.drawImage(sim.charCanvas, 0, 0);
   }
 
+  function renderFrameAt(t) {
+    if (!sim) return null;
+    const info = typeof sim.renderFrame === "function" ? sim.renderFrame(t) : sim.stepFrame(t);
+    if (sim.mode === undefined && ctx2d) drawFallbackFrame(t);
+    return info;
+  }
+
   function renderExportFrame() {
     if (!sim) return null;
     const t = startTime ? (performance.now() - startTime) * 0.001 : 0;
     // Render synchronously right before canvas.toBlob(): WebGL buffers with
     // preserveDrawingBuffer:false are cleared once the browser composites.
-    sim.stepFrame(t);
-    if (sim.mode === undefined && ctx2d) drawFallbackFrame(t);
+    renderFrameAt(t);
     return canvas;
   }
 
@@ -1284,28 +1518,13 @@
     }, "image/png");
   }
 
-  function pickRecorderMime() {
-    if (typeof window.MediaRecorder !== "function" || typeof MediaRecorder.isTypeSupported !== "function") return "";
-    const candidates = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"];
-    for (const mime of candidates) {
-      if (MediaRecorder.isTypeSupported(mime)) return mime;
-    }
-    return "";
-  }
-
-  function updateRecordingLabel() {
-    if (!recorder || !exportBtn) return;
-    const remaining = Math.max(0, Math.ceil((RECORD_LOOP_MS - (performance.now() - recordStart)) / 1000));
-    exportBtn.textContent = `● Rec ${remaining}s`;
-  }
-
-  function setRecordingUI(active) {
+  function setRecordingUI(active, pctText = "") {
     if (!exportBtn) return;
     exportBtn.classList.toggle("is-recording", active);
     if (active) {
       closeExportMenu();
-      exportBtn.textContent = `● Rec ${Math.ceil(RECORD_LOOP_MS / 1000)}s`;
-      exportBtn.setAttribute("aria-label", "Stop recording and save video");
+      exportBtn.textContent = pctText || "● Export 0%";
+      exportBtn.setAttribute("aria-label", "Cancel deterministic video export");
     } else {
       exportBtn.textContent = "Export ▾";
       exportBtn.removeAttribute("aria-label");
@@ -1325,6 +1544,10 @@
   }
 
   function stopRecording() {
+    if (isExporting) {
+      exportCancelled = true;
+      return;
+    }
     if (!recorder || recorder.state === "inactive") return;
     clearTimeout(recordTimer);
     clearInterval(recordTick);
@@ -1333,59 +1556,98 @@
     try { recorder.stop(); } catch (_) { }
   }
 
-  function startRecording() {
-    if (recorder) return;
+  async function startRecording(exportOpts = {}) {
+    if (isExporting || recorder) return null;
     closeExportMenu();
-    const mime = pickRecorderMime();
-    if (!sim || !canvas || !mime || typeof canvas.captureStream !== "function") {
-      setExportStatus("Video recording isn't supported in this browser — try Save PNG.");
-      return;
+    if (!sim || !canvas) return null;
+
+    if (!window.StudioExport || typeof window.StudioExport.exportDeterministicVideo !== "function") {
+      setExportStatus("Video export isn't supported in this browser — try Save PNG.");
+      return null;
     }
-    try {
-      recordStream = canvas.captureStream(30);
-      recordChunks = [];
-      recordMime = mime;
-      recorder = new MediaRecorder(recordStream, { mimeType: mime, videoBitsPerSecond: 8000000 });
-    } catch (_) {
-      cleanupRecorder();
-      recordChunks = [];
-      setExportStatus("Video recording isn't supported in this browser — try Save PNG.");
-      return;
-    }
-    recorder.ondataavailable = (ev) => {
-      if (ev.data && ev.data.size) recordChunks.push(ev.data);
-    };
-    recorder.onstop = () => {
-      const mimeType = (recordMime || "video/webm").split(";")[0];
-      const ext = mimeType === "video/mp4" ? "mp4" : "webm";
-      const blob = new Blob(recordChunks, { type: mimeType });
-      recordChunks = [];
-      cleanupRecorder();
-      setRecordingUI(false);
-      if (blob.size) {
-        downloadBlob(blob, `${exportFileBase()}.${ext}`);
-        setExportStatus(`Saved ${ext.toUpperCase()} loop`);
-      } else {
-        setExportStatus("Recording came back empty — try again.");
+
+    const durationSec = Math.max(0.5, Number(exportOpts.durationSec) || (RECORD_LOOP_MS / 1000));
+    const fps = Math.max(10, Math.min(60, Number(exportOpts.fps) || 30));
+    const wasRunning = running;
+
+    isExporting = true;
+    exportCancelled = false;
+    if (wasRunning) {
+      running = false;
+      if (animId) {
+        cancelAnimationFrame(animId);
+        animId = 0;
       }
-    };
-    try {
-      recorder.start(250);
-    } catch (_) {
-      cleanupRecorder();
-      recordChunks = [];
-      setExportStatus("Video recording isn't supported in this browser — try Save PNG.");
-      return;
     }
-    recordStart = performance.now();
-    setRecordingUI(true);
-    recordTick = setInterval(updateRecordingLabel, 200);
-    recordTimer = setTimeout(stopRecording, RECORD_LOOP_MS);
+
+    setRecordingUI(true, "● Export 0%");
+    setExportStatus(`Rendering ${durationSec * fps} frames…`, true);
+
+    try {
+      const res = await window.StudioExport.exportDeterministicVideo({
+        canvas,
+        renderFrame: renderFrameAt,
+        durationSec,
+        fps,
+        bitrate: 8000000,
+        preferWebCodecs: exportOpts.preferWebCodecs !== false,
+        isCancelled: () => exportCancelled,
+        onProgress: ({ pct, frame, totalFrames, backend }) => {
+          setRecordingUI(true, `● ${pct}%`);
+          setExportStatus(`${backend === "webcodecs" ? "WebCodecs" : "Fallback"} ${frame}/${totalFrames}`, true);
+        },
+      });
+
+      if (!res || res.cancelled) {
+        setExportStatus("Export cancelled");
+        lastExportResult = { cancelled: true };
+        return lastExportResult;
+      }
+
+      lastExportResult = {
+        ok: true,
+        backend: res.backend,
+        codec: res.codec,
+        ext: res.ext,
+        mime: res.mime,
+        fps: res.fps,
+        totalFrames: res.totalFrames,
+        encodedFrames: res.encodedFrames,
+        droppedFrames: res.droppedFrames,
+        bytes: res.blob.size,
+      };
+      if (!exportOpts.skipDownload) {
+        downloadBlob(res.blob, `${exportFileBase()}.${res.ext}`);
+      }
+      setExportStatus(`Saved ${res.ext.toUpperCase()} (${res.encodedFrames} frames, ${res.droppedFrames} dropped)`);
+      return lastExportResult;
+    } catch (err) {
+      console.error("Deterministic export failed:", err);
+      setExportStatus("Video export failed in this browser — try Save PNG.");
+      lastExportResult = { ok: false, error: String(err && err.message ? err.message : err) };
+      return lastExportResult;
+    } finally {
+      isExporting = false;
+      exportCancelled = false;
+      setRecordingUI(false);
+      if (wasRunning && sim) {
+        running = true;
+        startTime = 0;
+        lastDrawnMs = 0;
+        animId = requestAnimationFrame(frame);
+      }
+    }
   }
+
+  window.__LUMINOUS_EXPORT__ = {
+    renderFrame: renderFrameAt,
+    exportVideo: (opts) => startRecording(opts),
+    getLastResult: () => lastExportResult,
+  };
 
   function toggleExportMenu() {
     if (!exportMenu || !exportBtn) return;
-    if (recorder && recorder.state !== "inactive") {
+    if (isExporting || (recorder && recorder.state !== "inactive")) {
       stopRecording();
       return;
     }
@@ -1442,6 +1704,23 @@
         stageCtrlBtn.setAttribute("aria-pressed", String(st === "glow"));
         announce(label);
       };
+    } else if (builtSim && builtSim.mode === "webgl2-ascii3d" && builtSim.toggleA3DStyle) {
+      stageCtrlBtn.classList.remove("hidden");
+      stageCtrlBtn.textContent = `Style: ${builtSim.getA3DStyle()}`;
+      stageCtrlBtn.onclick = () => {
+        const nextSt = builtSim.toggleA3DStyle();
+        stageCtrlBtn.textContent = `Style: ${nextSt}`;
+        announce(`ASCII 3D style: ${nextSt}`);
+      };
+      if (stageStyleBtn && builtSim.toggleA3DCamera) {
+        stageStyleBtn.classList.remove("hidden");
+        stageStyleBtn.textContent = `Cam: ${builtSim.getA3DCamera()}`;
+        stageStyleBtn.onclick = () => {
+          const nextCam = builtSim.toggleA3DCamera();
+          stageStyleBtn.textContent = `Cam: ${nextCam}`;
+          announce(`ASCII 3D camera: ${nextCam}`);
+        };
+      }
     } else if (builtSim && builtSim.mode === "webgl2-photo" && builtSim.toggleSurfaceStyle) {
       const surfLabel = (s) => (s === "stardust" ? "Style: Stardust" : s === "neon" ? "Style: Neon Silk" : "Style: Lilies Glyphs");
       const initSurf = builtSim.getSurfaceStyle ? builtSim.getSurfaceStyle() : rawSurface;
@@ -1468,10 +1747,42 @@
     const vw = Math.max(320, Math.round(window.innerWidth * desktopQuality));
     const vh = Math.max(240, Math.round(window.innerHeight * desktopQuality));
     const theme = resolveTheme(rawColor, activeSceneMeta.id);
-    const themeSceneId = isPhotoMode ? "photo" : (isLibMode ? "lib" : activeSceneMeta.id);
+    const themeSceneId = isAscii3DMode ? "photo" : (isPhotoMode ? "photo" : (isLibMode ? "lib" : activeSceneMeta.id));
     const nameCanvas = createNameCanvas(vw, vh, rawName, theme, themeSceneId);
 
     resetCanvasElement();
+
+    if (isAscii3DMode && window.Ascii3DWeb) {
+      let seqData = window.__LUMINOUS_LOCAL_A3D__ || null;
+      if (!seqData) {
+        let srcEl = null;
+        if (rawPhotoKey) {
+          try {
+            const cached = localStorage.getItem(`gl_photo_${rawPhotoKey}`);
+            if (cached && window.PhotoEngineGL) srcEl = await window.PhotoEngineGL.loadImageFromBlobOrUrl(cached);
+          } catch (_) { }
+        }
+        if (!srcEl && hashPhotoUrl && window.PhotoEngineGL) {
+          srcEl = await window.PhotoEngineGL.loadImageFromBlobOrUrl(hashPhotoUrl);
+        }
+        if (!srcEl) {
+          srcEl = (!rawSample || rawSample === "alley")
+            ? window.Ascii3DWeb.generateAlleySampleCanvas()
+            : (window.PhotoEngineGL ? window.PhotoEngineGL.generateSampleCanvas(rawSample) : window.Ascii3DWeb.generateAlleySampleCanvas());
+        }
+        seqData = await window.Ascii3DWeb.analyzePhotoToAscii3D(srcEl);
+      }
+      const aSim = window.Ascii3DWeb.createAscii3DSimulation(canvas, vw, vh, nameCanvas, seqData, {
+        camera: rawA3dCam,
+        style: rawA3dStyle,
+        hueShift: theme.hueShift,
+      });
+      if (aSim) {
+        sim = aSim;
+        updateStageControlPill(sim);
+        return sim;
+      }
+    }
 
     if (isPhotoMode && window.PhotoEngineGL) {
       let srcEl = null;
@@ -1613,7 +1924,7 @@
     generator.classList.add("hidden");
     gate.classList.remove("hidden");
 
-    const themeSceneId = isPhotoMode ? "orchids" : (isLibMode ? "lilies" : activeSceneMeta.id);
+    const themeSceneId = (isPhotoMode || isAscii3DMode) ? "orchids" : (isLibMode ? "lilies" : activeSceneMeta.id);
     applyTheme(rawColor, themeSceneId);
 
     if (btnBackGen) {
@@ -1621,7 +1932,18 @@
     }
 
     const who = rawName || "you";
-    if (isPhotoMode) {
+    if (isAscii3DMode) {
+      document.title = rawName ? `For ${rawName} — ASCII 3D Studio` : "Luminous ASCII 3D Studio";
+      hudName.textContent = rawName ? `for ${rawName} · ASCII 3D` : "ascii 3d studio";
+      if (gateEmblem) gateEmblem.innerHTML = SCENE_ICONS.photo;
+      if (gateEyebrow) gateEyebrow.textContent = "Depth-Displaced 3D ASCII Space";
+      if (gateQuestion) {
+        gateQuestion.textContent = rawMsg
+          ? rawMsg.replace(/\{name\}/gi, who)
+          : `${rawName ? rawName + ", someone" : "Someone"} sculpted a glowing 3D ASCII scene for you\u2026 open it?`;
+      }
+      if (btnOkay) btnOkay.textContent = "Enter 3D";
+    } else if (isPhotoMode) {
       document.title = rawName ? `For ${rawName} — Luminous Photo` : "Luminous Photo Animator";
       hudName.textContent = rawName ? `for ${rawName}` : "luminous photo";
       if (gateEmblem) gateEmblem.innerHTML = SCENE_ICONS.photo;
@@ -1967,7 +2289,7 @@
     if (exportBtn) {
       exportBtn.addEventListener("click", toggleExportMenu);
       exportPngBtn.addEventListener("click", savePngSnapshot);
-      exportRecBtn.addEventListener("click", startRecording);
+      exportRecBtn.addEventListener("click", () => { startRecording(); });
       document.addEventListener("click", (e) => {
         if (exportWrap && !exportWrap.contains(e.target)) closeExportMenu();
       });

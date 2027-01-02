@@ -1,12 +1,14 @@
 # Repository Map (`docs/agent/MAP.md`)
 
-Updated: Phase 2 (`phase-2/python-ascii-3d-studio`).  
+Updated: Phase 3 (`phase-3/web-webcodecs-studio`).  
 Web stack: Vanilla JS + WebGL2 (`#version 300 es`), zero build step for browser serving. Desktop: Tauri 2 + Python ASCII 3D Studio sidecar.
 
 ## Core Web Entry & Routing
 - `index.html`: Studio generator UI, themed question gate, WebGL2 canvas stage, music dock, creator footer. Loads Google Fonts (`Amiri`, `Cormorant Garamond`, `JetBrains Mono`, `Plus Jakarta Sans`).
 - `style.css`: Responsive dark obsidian-velvet glass styling for Studio, Gate, Stage, HUD, Music Dock, Mobile safe areas.
-- `app.js` (~2000 lines): URL router (`?name=`, `?v=`, `?rstyle=`, `?c=`, `?lib=`, `?style=`, `?look=`, `?sample=`, `?pk=`, `?mot=`, `?surf=`, `?w=`, `#p=`), Studio link generator, gate button physics, `createNameCanvas`, renderer dispatch, YouTube/Spotify embeds, PNG & MediaRecorder export (`RECORD_LOOP_MS = 8000`).
+- `app.js` (~2200 lines): URL router (`?name=`, `?v=`, `?rstyle=`, `?c=`, `?lib=`, `?style=`, `?look=`, `?sample=`, `?pk=`, `?mot=`, `?surf=`, `?w=`, `?a3d=1`, `?cam=`, `?a3dstyle=`, `#p=`), 4-tab Studio link generator, gate button physics, `createNameCanvas`, renderer dispatch, deterministic `renderFrame(t)` & `window.__LUMINOUS_EXPORT__`, YouTube/Spotify embeds.
+- `studio-export.js`: `window.StudioExport` — deterministic frame-by-frame WebCodecs export (`renderFrame(t)` -> `CanvasSource` via unmodified `vendor/mediabunny/mediabunny.min.mjs` `MPL-2.0`) with zero-drop MP4/WebM muxing and automatic `MediaRecorder` fallback.
+- `ascii-3d-web.js`: `window.Ascii3DWeb` — local browser Photo -> ASCII 3D (`onnx-community/depth-anything-v2-small` Apache-2.0 via `@huggingface/transformers@3.8.1` WebGPU/WASM + offline 2.5D fallback) and short-clip Video -> ASCII 3D (WebGPU-only), instanced WebGL2 3D quad shader, 6 styles, and 4 cameras.
 
 ## Procedural Bouquet & Occasion Renderers
 - `scenes-data.js`: `window.ScenesData` (`SCENE_CATALOG`, `getSceneMeta`, `registerCustomScene`, `computeFlowerCurves`, `buildSceneGeometry`, `buildSceneAura`) — 13 base scenes (`lilies`, `love-rose`, `grand-bouquet`, `roses`, `tulips`, `sunflowers`, `sakura`, `lotus`, `orchids`, `daisies`, `teddy`, `birthday`, `marriage`) plus registry hook for Koinox scenes.
@@ -56,7 +58,7 @@ Registers scenes into `window.KoinoxScenes[SCENE_META.id]` + `window.ScenesData.
 ## Vercel API, Python & Showcase Docs
 - `api/meta.js`, `api/og.js`, `vercel.json`: Edge runtime OpenGraph metadata injection + SVG card generator.
 - `python-engine/run.py`: Thin subprocess launcher for local `.py` scripts (`--video`, `--snap`).
-- `docs/index.html`, `docs/script.js`, `docs/style.css`, `docs/assets/*.webp`: GitHub Pages showcase (`.github/workflows/pages.yml`).
+- `docs/index.html`, `docs/script.js`, `docs/style.css`, `docs/assets/*.webp`: GitHub Pages showcase + runnable Studio hosted under `/studio/` via `.github/workflows/pages.yml` (`build-release.mjs --strict-release` staged into `_site/studio/`).
 
 ## Licensing & Release Gate (`scripts/`, `.github/`)
 - `THIRD_PARTY_NOTICES.md`: Full third-party license & data ledger.

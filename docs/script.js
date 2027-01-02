@@ -125,6 +125,7 @@
   const bColor = document.getElementById("b-color");
   const bUrl = document.getElementById("b-url");
   const bCopy = document.getElementById("b-copy");
+  const bOpenLocal = document.getElementById("b-open-local");
   const bOpen = document.getElementById("b-open");
 
   function syncBuilder() {
@@ -142,6 +143,7 @@
     const out = u.toString();
     bUrl.textContent = out;
     bOpen.href = out;
+    if (bOpenLocal) bOpenLocal.href = `studio/${u.search}`;
   }
 
   [bName, bScene, bRstyle, bColor].forEach((el) => el.addEventListener("input", syncBuilder));

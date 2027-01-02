@@ -274,12 +274,13 @@ function main() {
       }
       continue;
     }
+    const isApprovedUnmodVendor = Boolean(entry.unmodifiedThirdParty && allowedDepOnly.has(entry.license));
     if (entry.releaseEligible) {
-      if (!allowedBundled.has(entry.license)) {
+      if (!allowedBundled.has(entry.license) && !isApprovedUnmodVendor) {
         fail(`Release-eligible file "${rel}" has non-approved license "${entry.license}"`);
       }
     } else {
-      if (!allowedBundled.has(entry.license) && !excludedLicenses.has(entry.license)) {
+      if (!allowedBundled.has(entry.license) && !excludedLicenses.has(entry.license) && !isApprovedUnmodVendor) {
         fail(`File "${rel}" has unapproved license "${entry.license}"`);
       }
     }

@@ -404,7 +404,7 @@ void main() {
     function stepFrame(t) {
       const mScale = motionScale();
       const mt = t < 1.5 ? t : 1.5 + (t - 1.5) * mScale;
-      if (lastDrawT < 0 || t - lastDrawT >= stepInterval) {
+      if (lastDrawT < 0 || t < lastDrawT || t - lastDrawT >= stepInterval) {
         lastDrawT = t;
         const frame = drawFn(mt);
         const pal = (typeof frame === "object" && frame.palette) || meta.palette || {};
