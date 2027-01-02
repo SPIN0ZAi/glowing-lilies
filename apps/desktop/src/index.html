@@ -188,6 +188,22 @@
             <img id="studio-preview-img" alt="Live ASCII 3D Studio chunk preview" />
           </div>
         </div>
+
+        <div class="glass-panel">
+          <div class="panel-heading">First-Use Runtime &amp; Models (Size Shown · SHA-256 Verified)</div>
+          <div class="info-box">
+            Downloaded on demand only when needed — never bundled in installer or zip. Unsigned Windows builds may trigger SmartScreen ("More info" → "Run anyway").
+          </div>
+          <div id="setup-list" class="setup-list">Probing local runtimes and models...</div>
+          <div class="action-row">
+            <button id="btn-setup-refresh" class="btn-ghost" type="button">Refresh Check</button>
+            <button id="btn-setup-ffmpeg-browse" class="btn-ghost" type="button">Use Existing ffmpeg.exe...</button>
+          </div>
+          <div class="progress-track" aria-label="Download progress">
+            <div id="setup-progress-bar" class="progress-fill"></div>
+          </div>
+          <div id="setup-progress-text" class="info-box">Ready.</div>
+        </div>
       </section>
 
       <!-- SETTINGS VIEW -->

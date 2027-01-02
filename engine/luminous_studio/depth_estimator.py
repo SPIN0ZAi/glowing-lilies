@@ -7,6 +7,7 @@ NEVER loads Base, Large, or Giant models (which carry CC-BY-NC-4.0).
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
 import os
 import sys
 import numpy as np
@@ -17,8 +18,23 @@ from kernels.numpy_kernels import temporal_depth_smooth
 VDA_REPO_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "third_party", "vda"))
 VDA_SMALL_HF_ID = "depth-anything/Video-Depth-Anything-Small"
 VDA_SMALL_FILENAME = "video_depth_anything_vits.pth"
+VDA_SMALL_SHA256 = "13379300b739e659f076a59d52e9801bd8d38c541a7e71f73bbca4dcfb013609"
 DAV2_ONNX_HF_ID = "onnx-community/depth-anything-v2-small"
 DAV2_ONNX_FILENAME = "onnx/model.onnx"
+DAV2_ONNX_SHA256 = "afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c"
+
+
+def _verify_sha256_file(path: str, expected_hex: str) -> None:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while True:
+            chunk = f.read(65536)
+            if not chunk:
+                break
+            h.update(chunk)
+    digest = h.hexdigest().lower()
+    if digest != expected_hex.lower():
+        raise RuntimeError(f"Checksum mismatch for {os.path.basename(path)}: expected {expected_hex}, got {digest}")
 
 
 @dataclass
@@ -84,9 +100,15 @@ class StudioDepthEstimator:
             sys.path.insert(0, VDA_REPO_DIR)
         from video_depth_anything.video_depth import VideoDepthAnything  # type: ignore
 
-        if self.verbose:
-            print(f"[depth] Fetching/loading {VDA_SMALL_HF_ID}/{VDA_SMALL_FILENAME} (~98 MB, Apache-2.0)...", flush=True)
-        ckpt_path = hf_hub_download(repo_id=VDA_SMALL_HF_ID, filename=VDA_SMALL_FILENAME)
+        models_dir = os.environ.get("LUMINOUS_MODELS_DIR", "")
+        local_ckpt = os.path.join(models_dir, "video_depth_anything_vits.pth") if models_dir else ""
+        if local_ckpt and os.path.isfile(local_ckpt):
+            ckpt_path = local_ckpt
+        else:
+            if self.verbose:
+                print(f"[depth] Fetching {VDA_SMALL_HF_ID}/{VDA_SMALL_FILENAME} (111.0 MB, Apache-2.0)...", flush=True)
+            ckpt_path = hf_hub_download(repo_id=VDA_SMALL_HF_ID, filename=VDA_SMALL_FILENAME)
+        _verify_sha256_file(ckpt_path, VDA_SMALL_SHA256)
         model = VideoDepthAnything(encoder="vits", features=64, out_channels=[48, 96, 192, 384], metric=False)
         state = torch.load(ckpt_path, map_location="cpu")
         model.load_state_dict(state, strict=True)
@@ -98,9 +120,15 @@ class StudioDepthEstimator:
         from huggingface_hub import hf_hub_download
         import onnxruntime as ort
 
-        if self.verbose:
-            print(f"[depth] Fetching/loading {DAV2_ONNX_HF_ID}/{DAV2_ONNX_FILENAME} (~98 MB, Apache-2.0)...", flush=True)
-        onnx_path = hf_hub_download(repo_id=DAV2_ONNX_HF_ID, filename=DAV2_ONNX_FILENAME)
+        models_dir = os.environ.get("LUMINOUS_MODELS_DIR", "")
+        local_onnx = os.path.join(models_dir, "depth_anything_v2_vits.onnx") if models_dir else ""
+        if local_onnx and os.path.isfile(local_onnx):
+            onnx_path = local_onnx
+        else:
+            if self.verbose:
+                print(f"[depth] Fetching {DAV2_ONNX_HF_ID}/{DAV2_ONNX_FILENAME} (94.5 MB, Apache-2.0)...", flush=True)
+            onnx_path = hf_hub_download(repo_id=DAV2_ONNX_HF_ID, filename=DAV2_ONNX_FILENAME)
+        _verify_sha256_file(onnx_path, DAV2_ONNX_SHA256)
 
         avail = ort.get_available_providers()
         providers: list[str] = []

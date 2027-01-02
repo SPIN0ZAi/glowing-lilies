@@ -2,6 +2,7 @@ mod backdrop;
 mod media_server;
 mod power_monitor;
 mod python_runner;
+mod runtime_setup;
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -248,7 +249,7 @@ fn get_desktop_state(app: AppHandle, st: tauri::State<'_, SharedState>) -> Deskt
         occluded: st.occluded.load(Ordering::Relaxed),
         power_paused: st.power_paused.load(Ordering::Relaxed),
         appearance: backdrop::query_system_appearance(),
-        env: python_runner::check_environment(),
+        env: python_runner::check_environment(Some(&app)),
     }
 }
 
@@ -404,6 +405,37 @@ fn run_studio_render(
 }
 
 #[tauri::command]
+fn get_runtime_setup_status(app: AppHandle) -> runtime_setup::RuntimeSetupSnapshot {
+    let root = python_runner::find_engine_root(Some(&app));
+    runtime_setup::query_runtime_setup(&app, root.as_deref())
+}
+
+#[tauri::command]
+fn install_runtime_component(app: AppHandle, component_id: String) -> Result<(), String> {
+    let root = python_runner::find_engine_root(Some(&app));
+    let req = root.map(|r| r.join("engine").join("requirements.txt"));
+    runtime_setup::install_component_async(app, component_id, req)
+}
+
+#[tauri::command]
+fn pick_custom_ffmpeg(app: AppHandle) -> Result<Option<String>, String> {
+    let picked = rfd::FileDialog::new()
+        .add_filter("FFmpeg Executable", &["exe"])
+        .pick_file();
+    let Some(path) = picked else {
+        return Ok(None);
+    };
+    let s = path.to_string_lossy().to_string();
+    runtime_setup::save_custom_ffmpeg_path(&app, Some(s.clone()))?;
+    Ok(Some(s))
+}
+
+#[tauri::command]
+fn clear_custom_ffmpeg(app: AppHandle) -> Result<(), String> {
+    runtime_setup::save_custom_ffmpeg_path(&app, None)
+}
+
+#[tauri::command]
 fn refresh_backdrop(app: AppHandle) -> backdrop::SystemAppearanceState {
     if let Some(main_win) = app.get_webview_window("main") {
         backdrop::apply_main_backdrop(&main_win);
@@ -482,6 +514,10 @@ pub fn run() {
             run_python_script_video,
             run_studio_render,
             cancel_python_task,
+            get_runtime_setup_status,
+            install_runtime_component,
+            pick_custom_ffmpeg,
+            clear_custom_ffmpeg,
             refresh_backdrop,
         ])
         .setup(move |app| {

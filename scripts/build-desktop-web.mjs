@@ -14,15 +14,36 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const RELEASE_DIR = path.join(ROOT, "dist", "release-web");
 const DESKTOP_SRC = path.join(ROOT, "apps", "desktop", "src");
 const DESKTOP_DIST = path.join(ROOT, "apps", "desktop", "dist");
+const DESKTOP_RESOURCES = path.join(ROOT, "apps", "desktop", "resources");
 const SCENES_DST = path.join(DESKTOP_DIST, "scenes");
 
 function copyDirRecursive(src, dst) {
   fs.mkdirSync(dst, { recursive: true });
   for (const ent of fs.readdirSync(src, { withFileTypes: true })) {
+    if (ent.name === "__pycache__" || ent.name.endsWith(".pyc") || ent.name.endsWith(".pyo")) {
+      continue;
+    }
     const s = path.join(src, ent.name);
     const d = path.join(dst, ent.name);
     if (ent.isDirectory()) copyDirRecursive(s, d);
     else fs.copyFileSync(s, d);
+  }
+}
+
+function stageDesktopResources() {
+  fs.rmSync(DESKTOP_RESOURCES, { recursive: true, force: true });
+  fs.mkdirSync(DESKTOP_RESOURCES, { recursive: true });
+  for (const sub of ["engine", "kernels", "python-engine"]) {
+    const src = path.join(ROOT, sub);
+    if (fs.existsSync(src)) {
+      copyDirRecursive(src, path.join(DESKTOP_RESOURCES, sub));
+    }
+  }
+  for (const f of ["LICENSE", "THIRD_PARTY_NOTICES.md"]) {
+    const src = path.join(ROOT, f);
+    if (fs.existsSync(src)) {
+      fs.copyFileSync(src, path.join(DESKTOP_RESOURCES, f));
+    }
   }
 }
 
@@ -31,6 +52,8 @@ function main() {
     cwd: ROOT,
     stdio: "inherit",
   });
+
+  stageDesktopResources();
 
   fs.rmSync(DESKTOP_DIST, { recursive: true, force: true });
   fs.mkdirSync(DESKTOP_DIST, { recursive: true });

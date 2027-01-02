@@ -553,3 +553,49 @@ html, body {
   object-fit: contain;
   display: block;
 }
+
+.setup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setup-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--glass-border-subtle);
+  background: var(--glass-tint-inset);
+}
+
+.setup-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.setup-title {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.setup-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  word-break: break-all;
+}
+
+.setup-badge-ok {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(94, 234, 212, 0.14);
+  border: 1px solid rgba(94, 234, 212, 0.45);
+  color: #a7f3d0;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}

@@ -1,6 +1,9 @@
 # Build output (minified / staged bundles)
 dist/
 apps/desktop/dist/
+apps/desktop/resources/
+apps/desktop/node_modules/
+apps/desktop/package-lock.json
 apps/desktop/src-tauri/target/
 
 # Python bytecode & Studio chunk work dirs

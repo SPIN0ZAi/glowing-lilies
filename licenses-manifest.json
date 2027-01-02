@@ -519,6 +519,13 @@
       "noticeSection": "9. Phase 3 WebCodecs & Browser Depth Modules",
       "unmodifiedThirdParty": true,
       "releaseEligible": true
+    },
+    {
+      "pattern": ".github/workflows/release.yml",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026-2027 Soulaimane Ben Louaret",
+      "noticeSection": "10. Phase 4 Windows Release & Verified First-Use Runtime Dependencies",
+      "releaseEligible": false
     }
   ],
   "externalDependencies": [
@@ -715,6 +722,30 @@
       "license": "Apache-2.0",
       "noticeSection": "9. Phase 3 WebCodecs & Browser Depth Modules",
       "notes": "Dynamically imported from jsDelivr only on user opt-in for in-browser Depth Anything V2 Small (Apache-2.0)."
+    },
+    {
+      "id": "reqwest",
+      "matchHostOrPkg": "reqwest",
+      "license": "Apache-2.0",
+      "noticeSection": "10. Phase 4 Windows Release & Verified First-Use Runtime Dependencies"
+    },
+    {
+      "id": "sha2",
+      "matchHostOrPkg": "sha2",
+      "license": "Apache-2.0",
+      "noticeSection": "10. Phase 4 Windows Release & Verified First-Use Runtime Dependencies"
+    },
+    {
+      "id": "zip",
+      "matchHostOrPkg": "zip",
+      "license": "MIT",
+      "noticeSection": "10. Phase 4 Windows Release & Verified First-Use Runtime Dependencies"
+    },
+    {
+      "id": "huggingface.co",
+      "matchHostOrPkg": "huggingface.co",
+      "license": "Apache-2.0",
+      "noticeSection": "10. Phase 4 Windows Release & Verified First-Use Runtime Dependencies"
     }
   ]
 }

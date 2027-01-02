@@ -1,18 +1,16 @@
 # Project State (`docs/agent/STATE.md`)
 
 **Current Milestone:** Mission: Luminous Studio  
-**Current Phase:** Phase 3 (`phase-3/web-webcodecs-studio`) — **IN VERIFICATION**  
-**Base Commit:** `1091799` (`main`, Phase 2 merged)
+**Current Phase:** Phase 4 (`phase-4/windows-release-installer`) — **IN VERIFICATION**  
+**Base Commit:** `ff8960d` (`main`, Phase 3 merged)
 
-## Done (Phases 0–3)
-1. **Phases 0–2 merged (`#22`, `#23`, `#24`):** Clean-room MIT rewrites, Windows Tauri 2 wallpaper shell, Python RTX 4080 ASCII 3D Studio sidecar & CLI.
-2. **Phase 3 Web Upgrades (`phase-3/web-webcodecs-studio`):**
-   - Vendored unmodified `mediabunny@1.66.8` (`MPL-2.0`) into `vendor/mediabunny/` and replaced real-time `MediaRecorder` in `app.js` with deterministic `renderFrame(t)` WebCodecs export (`studio-export.js`, MP4/WebM zero dropped frames + `MediaRecorder` fallback).
-   - Fixed `ascii-library-gl.js` monotonic seek guard (`t < lastDrawT`) so deterministic export starting at `t = 0` always renders frame 0 cleanly.
-   - Added local-only Photo & WebGPU Short-Clip Video -> ASCII 3D Studio (`ascii-3d-web.js`, 4th Studio tab in `index.html`, `onnx-community/depth-anything-v2-small` Apache-2.0 + offline 2.5D fallback).
-   - Preserved all existing share URLs (`?name=`, `?v=`, `?rstyle=`, `?lib=`, `?sample=`, `?pk=`, `#p=`, `api/`) while adding `?a3d=1`.
-   - Configured `.github/workflows/pages.yml` and `docs/` so GitHub Pages serves both the showcase (`/`) and runnable MIT Studio (`/studio/`).
+## Done (Phases 0–4)
+1. **Phases 0–3 merged (`#22`–`#25`):** License ledger, Windows wallpaper shell, Python RTX 4080 ASCII 3D Studio, deterministic WebCodecs export, WebGPU Studio, and GitHub Pages showcase + `/studio/` deployment.
+2. **Phase 4 Release Packaging & Runtime Bootstrapping (`phase-4/windows-release-installer`):**
+   - Configured Tauri resource bundling (`tauri.conf.json` + `scripts/build-desktop-web.mjs` -> `apps/desktop/resources/`), enabling installed and unzipped portable releases to resolve `engine/`, `kernels/`, `python-engine/`, `LICENSE`, and `THIRD_PARTY_NOTICES.md` with no repo checkout.
+   - Built `apps/desktop/src-tauri/src/runtime_setup.rs` (`reqwest` + `sha2` + `zip`, `cargo test` verified): shows sizes and verifies SHA-256 checksums before installing `uv 0.14.0` (Python 3.12 + packages), optional `LGPL-2.1` FFmpeg (never GPL) or custom `ffmpeg.exe`, and `Apache-2.0` Depth Anything Small checkpoints. Also integrated `LUMINOUS_MODELS_DIR` + SHA-256 verification directly into `engine/luminous_studio/depth_estimator.py`.
+   - Added `.github/workflows/release.yml` to build Windows NSIS setup installer + standalone portable zip + `SHA256SUMS.txt` + `THIRD_PARTY_NOTICES.md` on `v*` version tags.
+   - Added Windows Desktop Release download + SmartScreen notice to `README.md`.
 
 ## Next
-1. Verify all web renderers, legacy share links, ASCII 3D Photo/Video UI, and zero-drop deterministic WebCodecs export in headless Edge/Chrome, then open Phase 3 PR.
-2. **Phase 4:** GitHub Actions Windows installer/zip release workflow with SHA-256 sums and SmartScreen documentation.
+1. Build real NSIS installer + portable zip locally, test the standalone portable release from an isolated folder simulating a clean PC without dev tools, run strict license + test gates, and open Phase 4 PR.

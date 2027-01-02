@@ -1,3 +1,4 @@
+use crate::runtime_setup;
 use serde::Serialize;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -61,7 +62,41 @@ pub fn find_repo_root() -> Option<PathBuf> {
     None
 }
 
-pub fn find_python_executable(repo_root: Option<&Path>) -> Option<PathBuf> {
+pub fn find_engine_root(app: Option<&AppHandle>) -> Option<PathBuf> {
+    if let Some(repo) = find_repo_root() {
+        return Some(repo);
+    }
+    if let Some(a) = app {
+        if let Ok(res_dir) = a.path().resource_dir() {
+            for cand in [res_dir.clone(), res_dir.join("resources"), res_dir.join("_up_").join("resources")] {
+                if cand.join("python-engine").join("run.py").is_file()
+                    || cand.join("engine").join("studio_cli.py").is_file()
+                {
+                    return Some(cand);
+                }
+            }
+        }
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(p) = exe.parent() {
+            for cand in [p.to_path_buf(), p.join("resources")] {
+                if cand.join("python-engine").join("run.py").is_file()
+                    || cand.join("engine").join("studio_cli.py").is_file()
+                {
+                    return Some(cand);
+                }
+            }
+        }
+    }
+    None
+}
+
+pub fn find_python_executable(app: Option<&AppHandle>, repo_root: Option<&Path>) -> Option<PathBuf> {
+    if let Some(a) = app {
+        if let Some(managed) = runtime_setup::managed_python_exe(a) {
+            return Some(managed);
+        }
+    }
     if let Some(root) = repo_root {
         let venv_win = root.join(".venv").join("Scripts").join("python.exe");
         if venv_win.is_file() {
@@ -85,6 +120,23 @@ pub fn find_python_executable(repo_root: Option<&Path>) -> Option<PathBuf> {
     None
 }
 
+fn apply_runtime_env(app: &AppHandle, root: &Path, cmd: &mut Command) {
+    cmd.env("PYTHONPATH", root);
+    cmd.env("LUMINOUS_MODELS_DIR", runtime_setup::app_models_dir(app));
+
+    let extra_ff_dir = runtime_setup::read_custom_ffmpeg_path(app)
+        .and_then(|p| p.parent().map(|d| d.to_path_buf()))
+        .or_else(|| runtime_setup::managed_ffmpeg_bin_dir(app));
+    if let Some(ff_dir) = extra_ff_dir {
+        let cur_path = std::env::var_os("PATH").unwrap_or_default();
+        let mut paths = vec![ff_dir];
+        paths.extend(std::env::split_paths(&cur_path));
+        if let Ok(joined) = std::env::join_paths(paths) {
+            cmd.env("PATH", joined);
+        }
+    }
+}
+
 fn find_command_version(bin: &Path, arg: &str) -> Option<String> {
     Command::new(bin)
         .arg(arg)
@@ -102,21 +154,15 @@ fn find_command_version(bin: &Path, arg: &str) -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-pub fn check_environment() -> EnvironmentStatus {
-    let repo_root = find_repo_root();
-    let py = find_python_executable(repo_root.as_deref());
+pub fn check_environment(app: Option<&AppHandle>) -> EnvironmentStatus {
+    let repo_root = find_engine_root(app);
+    let py = find_python_executable(app, repo_root.as_deref());
     let python_version = py.as_deref().and_then(|p| find_command_version(p, "--version"));
-    let ffmpeg_path = Command::new("where")
-        .arg("ffmpeg")
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .and_then(|o| {
-            String::from_utf8_lossy(&o.stdout)
-                .lines()
-                .next()
-                .map(|s| s.trim().to_string())
-        });
+    let ffmpeg_path = app
+        .and_then(runtime_setup::read_custom_ffmpeg_path)
+        .or_else(|| app.and_then(runtime_setup::managed_ffmpeg_bin_dir).map(|d| d.join("ffmpeg.exe")))
+        .or_else(runtime_setup::system_ffmpeg_exe)
+        .map(|p| p.to_string_lossy().to_string());
     let gpu_name = Command::new("nvidia-smi")
         .args(["--query-gpu=name", "--format=csv,noheader"])
         .output()
@@ -149,12 +195,12 @@ pub fn run_art_script_video(
     script_path: PathBuf,
     output_mp4: PathBuf,
 ) -> Result<String, String> {
-    let repo_root = find_repo_root().ok_or_else(|| {
-        "Could not locate python-engine/run.py in repository folder".to_string()
+    let repo_root = find_engine_root(Some(&app)).ok_or_else(|| {
+        "Could not locate python-engine/run.py in bundled resources or repository folder".to_string()
     })?;
     let runner = repo_root.join("python-engine").join("run.py");
-    let python = find_python_executable(Some(&repo_root))
-        .ok_or_else(|| "Python interpreter not found on system PATH or .venv".to_string())?;
+    let python = find_python_executable(Some(&app), Some(&repo_root))
+        .ok_or_else(|| "Python runtime not installed yet. Install it via Studio Runtime Setup or PATH.".to_string())?;
     if !script_path.is_file() {
         return Err(format!("Script not found: {}", script_path.display()));
     }
@@ -185,6 +231,7 @@ pub fn run_art_script_video(
         );
 
         let mut cmd = Command::new(&python);
+        apply_runtime_env(&app, &repo_root, &mut cmd);
         cmd.arg(&runner)
             .arg(&script_path)
             .arg("--video")
@@ -318,16 +365,16 @@ pub fn run_studio_render(
         }
     }
 
-    let repo_root = find_repo_root().ok_or_else(|| {
-        "Could not locate repository root (python-engine/run.py)".to_string()
+    let repo_root = find_engine_root(Some(&app)).ok_or_else(|| {
+        "Could not locate engine/studio_cli.py in bundled resources or repository root".to_string()
     })?;
     let cli_path = ["studio_cli.py", "studio.py"]
         .iter()
         .map(|f| repo_root.join("engine").join(f))
         .find(|p| p.is_file())
         .ok_or_else(|| "Studio CLI (engine/studio_cli.py) not found".to_string())?;
-    let python = find_python_executable(Some(&repo_root))
-        .ok_or_else(|| "Python interpreter not found on PATH or .venv".to_string())?;
+    let python = find_python_executable(Some(&app), Some(&repo_root))
+        .ok_or_else(|| "Python runtime not installed yet. Use Studio Runtime Setup first.".to_string())?;
 
     if !args.input_path.is_file() {
         return Err(format!("Input file not found: {}", args.input_path.display()));
@@ -363,6 +410,7 @@ pub fn run_studio_render(
         );
 
         let mut cmd = Command::new(&python);
+        apply_runtime_env(&app, &repo_root, &mut cmd);
         cmd.current_dir(&repo_root)
             .arg(&cli_path)
             .arg("render")

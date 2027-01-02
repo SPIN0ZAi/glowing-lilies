@@ -128,6 +128,12 @@ Used via metadata index (`ascii-catalog.js`), vendored local MIT modules (`vendo
 - **Mediabunny (`vendor/mediabunny/mediabunny.min.mjs`, `v1.66.8`):** Included strictly as an **unmodified** prebuilt dependency (`MPL-2.0`, Copyright (c) 2026-present Vanilagy and contributors; license preserved at `vendor/mediabunny/LICENSE`) for deterministic WebCodecs frame-by-frame MP4/WebM muxing.
 - **Browser Depth Inference (`@huggingface/transformers@3.8.1`, CDN ESM):** Loaded dynamically on demand under **Apache-2.0** to evaluate `onnx-community/depth-anything-v2-small` (**Apache-2.0**) cleanly inside the user's browser via WebGPU/WASM (following `BeatAPI/depth-video-studio`, MIT).
 
+## 10. Phase 4 Windows Release & Verified First-Use Runtime Dependencies
+- **Rust Downloader & Archive Crates (`apps/desktop/src-tauri/Cargo.toml`):** `reqwest` (**MIT / Apache-2.0**, `rustls-tls`), `sha2` (**MIT / Apache-2.0**), and `zip` (**MIT**).
+- **Standalone Python Provisioning (`astral-sh/uv` `0.14.0`):** Downloaded on first use with SHA-256 verification (`uv` dual **MIT / Apache-2.0**; Python **PSF-2.0**).
+- **Non-GPL Video Processing (`FFmpeg-Builds` `win64-lgpl`):** Downloaded on first use ONLY if requested (user may instead point to an existing `ffmpeg.exe`); **LGPL-2.1** only — GPL builds of FFmpeg are never bundled or downloaded.
+- **Depth Models on Hugging Face (`huggingface.co`):** First-use desktop setup fetches strictly `depth-anything/Video-Depth-Anything-Small` (**Apache-2.0**) and `onnx-community/depth-anything-v2-small` (**Apache-2.0**) with size display and SHA-256 verification.
+
 ### Explicit Do-Not-Copy List
 - **Lively Wallpaper** (`GPL-3.0`) — DO NOT COPY.
 - **DepthFlow** (`AGPL-3.0`) — DO NOT COPY.
