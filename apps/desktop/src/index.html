@@ -174,7 +174,19 @@
               <div id="studio-engine-status" class="info-box">Checking Python sidecar...</div>
             </div>
           </div>
-          <button id="btn-studio-render" class="btn-primary" type="button">Render ASCII 3D</button>
+          <label class="check-row"><input id="studio-loop" type="checkbox" checked /> Seamless Loop (Crossfade / Periodic Camera)</label>
+          <div class="action-row">
+            <button id="btn-studio-render" class="btn-primary" type="button">Render ASCII 3D</button>
+            <button id="btn-studio-cancel" class="btn-ghost" type="button" disabled>Cancel</button>
+            <button id="btn-studio-use-wallpaper" class="btn-ghost hidden" type="button">Set Result as Wallpaper</button>
+          </div>
+          <div class="progress-track" aria-label="Render progress">
+            <div id="studio-progress-bar" class="progress-fill"></div>
+          </div>
+          <div id="studio-progress-text" class="info-box">Select an image or video clip and click Render ASCII 3D.</div>
+          <div id="studio-preview-wrap" class="studio-preview-wrap hidden">
+            <img id="studio-preview-img" alt="Live ASCII 3D Studio chunk preview" />
+          </div>
         </div>
       </section>
 

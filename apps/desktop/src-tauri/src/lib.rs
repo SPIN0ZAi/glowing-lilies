@@ -359,6 +359,51 @@ fn cancel_python_task(st: tauri::State<'_, SharedState>) -> bool {
 }
 
 #[tauri::command]
+fn run_studio_render(
+    app: AppHandle,
+    st: tauri::State<'_, SharedState>,
+    input_path: String,
+    style: String,
+    camera: String,
+    preset: String,
+    title: String,
+    loop_video: bool,
+) -> Result<String, String> {
+    let src = PathBuf::from(&input_path);
+    let stem = src
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("studio_clip")
+        .replace(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '_', "_");
+    let sanitize_tag = |raw: &str| -> String {
+        raw.replace(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '_', "_")
+    };
+    let dir = python_runner::renders_dir(&app);
+    let out_mp4 = dir.join(format!(
+        "{}_{}_{}_{}.mp4",
+        stem,
+        sanitize_tag(&style),
+        sanitize_tag(&camera),
+        sanitize_tag(&preset)
+    ));
+    let preview_jpg = dir.join("studio_live_preview.jpg");
+    python_runner::run_studio_render(
+        app,
+        Arc::clone(&st.active_py),
+        python_runner::StudioRenderArgs {
+            input_path: src,
+            output_mp4: out_mp4,
+            preview_jpg,
+            style,
+            camera,
+            preset,
+            title,
+            loop_video,
+        },
+    )
+}
+
+#[tauri::command]
 fn refresh_backdrop(app: AppHandle) -> backdrop::SystemAppearanceState {
     if let Some(main_win) = app.get_webview_window("main") {
         backdrop::apply_main_backdrop(&main_win);
@@ -435,6 +480,7 @@ pub fn run() {
             pick_media_file,
             pick_python_script,
             run_python_script_video,
+            run_studio_render,
             cancel_python_task,
             refresh_backdrop,
         ])

@@ -37,6 +37,7 @@
 
   let selectedPyScript = "";
   let studioInputPath = "";
+  let studioOutputPath = "";
 
   const $ = (id) => document.getElementById(id);
 
@@ -403,14 +404,62 @@
       const res = await invoke("pick_media_file");
       if (!res) return;
       studioInputPath = res[0];
+      studioOutputPath = "";
       $("studio-input-label").textContent = studioInputPath;
+      $("btn-studio-use-wallpaper").classList.add("hidden");
+      $("studio-progress-bar").style.width = "0%";
+      $("studio-progress-text").textContent = `Ready to render ${studioInputPath.split(/[/\\]/).pop()}`;
     });
 
-    $("btn-studio-render").addEventListener("click", () => {
+    $("btn-studio-render").addEventListener("click", async () => {
+      if (!invoke) return;
       if (!desktopState.env?.studioEngineReady) {
-        $("studio-engine-status").textContent =
-          "Python ASCII 3D Studio sidecar (engine/) is scheduled for Phase 2 PR. Your settings here are saved.";
+        $("studio-progress-text").textContent =
+          "Python sidecar not detected in repository engine/ folder.";
+        return;
       }
+      if (!studioInputPath) {
+        $("studio-progress-text").textContent = "Please choose an input MP4/WebM clip or image first.";
+        return;
+      }
+      $("btn-studio-render").disabled = true;
+      $("btn-studio-cancel").disabled = false;
+      $("btn-studio-use-wallpaper").classList.add("hidden");
+      $("studio-progress-bar").style.width = "4%";
+      $("studio-progress-text").textContent = "Starting ASCII 3D Studio pipeline...";
+      try {
+        await invoke("run_studio_render", {
+          inputPath: studioInputPath,
+          style: $("studio-style").value,
+          camera: $("studio-camera").value,
+          preset: $("studio-preset").value,
+          title: $("studio-title").value.trim(),
+          loopVideo: $("studio-loop").checked,
+        });
+      } catch (err) {
+        $("btn-studio-render").disabled = false;
+        $("btn-studio-cancel").disabled = true;
+        $("studio-progress-text").textContent = `Error: ${err}`;
+      }
+    });
+
+    $("btn-studio-cancel").addEventListener("click", async () => {
+      if (!invoke) return;
+      $("btn-studio-cancel").disabled = true;
+      $("studio-progress-text").textContent = "Cancelling render (completed chunks stay saved for resume)...";
+      await invoke("cancel_python_task");
+    });
+
+    $("btn-studio-use-wallpaper").addEventListener("click", async () => {
+      if (!invoke || !studioOutputPath) return;
+      const url = await invoke("register_media_file", { path: studioOutputPath });
+      desktopState.config.sourceType = "video";
+      desktopState.config.videoPath = studioOutputPath;
+      desktopState.config.videoUrl = url;
+      $("selected-video-path").textContent = studioOutputPath;
+      updatePreview();
+      desktopState = await invoke("apply_wallpaper", { config: desktopState.config });
+      syncSidebarStatus();
     });
   }
 
@@ -438,6 +487,35 @@
           updatePreview();
         }
       });
+      await listen("desktop://studio-progress", async (ev) => {
+        const p = ev.payload;
+        if (!p) return;
+        const pct = Math.max(0, Math.min(100, Number(p.percent ?? 0)));
+        if (pct > 0 || p.done) {
+          $("studio-progress-bar").style.width = `${p.done && p.ok ? 100 : pct}%`;
+        }
+        const meta = p.fps ? ` · ${p.fps.toFixed(1)} fps` : "";
+        const eta = p.etaSec != null ? ` · ETA ${p.etaSec.toFixed(1)}s` : "";
+        $("studio-progress-text").textContent = `${p.message}${meta}${eta}`;
+
+        if (p.previewPath && invoke) {
+          try {
+            const pUrl = await invoke("register_media_file", { path: p.previewPath });
+            $("studio-preview-wrap").classList.remove("hidden");
+            $("studio-preview-img").src = `${pUrl}?t=${Date.now()}`;
+          } catch {}
+        }
+
+        if (p.done) {
+          $("btn-studio-render").disabled = false;
+          $("btn-studio-cancel").disabled = true;
+          if (p.ok && p.outputPath) {
+            studioOutputPath = p.outputPath;
+            $("btn-studio-use-wallpaper").classList.remove("hidden");
+          }
+        }
+      });
+
       await listen("desktop://python-task", async (ev) => {
         const p = ev.payload;
         if (!p) return;

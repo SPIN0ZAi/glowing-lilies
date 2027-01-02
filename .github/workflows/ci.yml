@@ -18,6 +18,18 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Setup Python & verify engine/kernels
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Python syntax & run NumPy kernel parity tests
+        run: |
+          pip install --quiet numpy
+          python -m py_compile engine/studio.py engine/studio_cli.py engine/luminous_studio/*.py kernels/*.py
+          python -m kernels.test_kernels
+          python kernels/test_kernels.py
+
       - name: Verify JavaScript syntax
         run: |
           for f in *.js docs/*.js koinox/*.js api/*.js scripts/*.mjs; do
