@@ -43,20 +43,25 @@ jobs:
 
           $confPath = "apps/desktop/src-tauri/tauri.conf.json"
           $conf = Get-Content $confPath -Raw | ConvertFrom-Json
-          $conf.version = $raw
-          $conf | ConvertTo-Json -Depth 12 | Set-Content $confPath -Encoding UTF8
+          if ($conf.version -ne $raw) {
+            $conf.version = $raw
+            $conf | ConvertTo-Json -Depth 12 | Set-Content $confPath -Encoding UTF8
+          }
 
           $cargoPath = "apps/desktop/src-tauri/Cargo.toml"
           $cargo = Get-Content $cargoPath -Raw
-          $cargo = $cargo -replace '(?m)^version = "[^"]+"', "version = `"$raw`""
-          Set-Content $cargoPath $cargo -Encoding UTF8
+          if ($cargo -notmatch "(?m)^version = `"$([regex]::Escape($raw))`"$") {
+            $cargo = $cargo -replace '(?m)^version = "[^"]+"', "version = `"$raw`""
+            Set-Content $cargoPath $cargo -Encoding UTF8
+          }
 
       - name: Enforce license ledger & strict release staging
+        shell: pwsh
         run: |
-          node scripts/check-licenses.mjs
-          node scripts/build-release.mjs
-          node scripts/check-licenses.mjs --release-dir dist/release-web --strict-release
-          node scripts/build-desktop-web.mjs
+          node scripts/check-licenses.mjs; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/build-release.mjs; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/check-licenses.mjs --release-dir dist/release-web --strict-release; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/build-desktop-web.mjs; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Install Tauri desktop JS dependencies
         working-directory: apps/desktop
@@ -121,25 +126,26 @@ jobs:
         run: |
           $ver = $env:REL_VER
           $tag = "${{ github.ref_name }}"
-          $notes = @"
-## Luminous Studio $tag (Windows x64)
-
-### Downloads
-- **Windows Installer:** ``Luminous-Studio-v$ver-windows-x64-setup.exe``
-- **Portable Zip:** ``Luminous-Studio-v$ver-windows-x64-portable.zip`` (unzip anywhere and run ``luminous-studio-desktop.exe``)
-- **Checksums & Notices:** ``SHA256SUMS.txt``, ``THIRD_PARTY_NOTICES.md``, ``LICENSE``
-
-### Windows SmartScreen Notice
-> Unsigned Windows builds trigger Microsoft Defender SmartScreen (**"Windows protected your PC"**).  
-> Verify the file digest against ``SHA256SUMS.txt`` (`certutil -hashfile <file> SHA256`), then click **More info** -> **Run anyway**.
-
-### First-Use Setup (No Pre-Installed Dev Tools Required)
-- Wallpaper playback and all offline WebGL2 / ASCII scenes work immediately out of the box.
-- On first use of **ASCII 3D Studio**, the app displays download sizes and verifies **SHA-256** checksums before installing:
-  - Standalone Python 3.12 runtime + Studio dependencies via ``uv`` (`MIT`/`Apache-2.0`)
-  - Optional ``LGPL-2.1`` FFmpeg build from ``BtbN/FFmpeg-Builds`` (or select your own existing ``ffmpeg.exe``)
-  - ``Apache-2.0`` Depth Anything Small checkpoints (never noncommercial Base/Large/Giant models)
-"@
+          $notesTemplate = @(
+            '## Luminous Studio __TAG__ (Windows x64)'
+            ''
+            '### Downloads'
+            '- **Windows Installer:** `Luminous-Studio-v__VER__-windows-x64-setup.exe`'
+            '- **Portable Zip:** `Luminous-Studio-v__VER__-windows-x64-portable.zip` (unzip anywhere and run `luminous-studio-desktop.exe`)'
+            '- **Checksums & Notices:** `SHA256SUMS.txt`, `THIRD_PARTY_NOTICES.md`, `LICENSE`'
+            ''
+            '### Windows SmartScreen Notice'
+            '> Unsigned Windows builds trigger Microsoft Defender SmartScreen (**"Windows protected your PC"**).'
+            '> Verify the file digest against `SHA256SUMS.txt` (`certutil -hashfile <file> SHA256`), then click **More info** -> **Run anyway**.'
+            ''
+            '### First-Use Setup (No Pre-Installed Dev Tools Required)'
+            '- Wallpaper playback and all offline WebGL2 / ASCII scenes work immediately out of the box.'
+            '- On first use of **ASCII 3D Studio**, the app displays download sizes and verifies **SHA-256** checksums before installing:'
+            '  - Standalone Python 3.12 runtime + Studio dependencies via `uv` (`MIT`/`Apache-2.0`)'
+            '  - Optional `LGPL-2.1` FFmpeg build from `BtbN/FFmpeg-Builds` (or select your own existing `ffmpeg.exe`)'
+            '  - `Apache-2.0` Depth Anything Small checkpoints (never noncommercial Base/Large/Giant models)'
+          ) -join "`n"
+          $notes = $notesTemplate.Replace('__TAG__', $tag).Replace('__VER__', $ver)
           $notesFile = "release-assets/RELEASE_NOTES.md"
           Set-Content -Path $notesFile -Value $notes -Encoding UTF8
           $assets = Get-ChildItem "release-assets" -File | Where-Object { $_.Name -ne "RELEASE_NOTES.md" } | ForEach-Object { $_.FullName }
