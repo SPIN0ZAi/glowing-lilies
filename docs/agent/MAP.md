@@ -1,6 +1,6 @@
 # Repository Map (`docs/agent/MAP.md`)
 
-Updated: Phase 3 (`phase-3/web-webcodecs-studio`).  
+Updated: Phase 4 (`phase-4/windows-release-installer`).  
 Web stack: Vanilla JS + WebGL2 (`#version 300 es`), zero build step for browser serving. Desktop: Tauri 2 + Python ASCII 3D Studio sidecar.
 
 ## Core Web Entry & Routing
@@ -30,7 +30,8 @@ Web stack: Vanilla JS + WebGL2 (`#version 300 es`), zero build step for browser 
 - `apps/desktop/src-tauri/src/backdrop.rs`: Windows DWM Acrylic/Mica dark glass + Win10 `SetWindowCompositionAttribute` fallback + high-contrast & reduced-motion detection (adapted from `SPIN0ZAi/nup-extractor`).
 - `apps/desktop/src-tauri/src/power_monitor.rs`: Battery saver (`GetSystemPowerStatus`), fullscreen app focus detector, lock-screen detection, HKCU Run autostart toggle (OFF by default).
 - `apps/desktop/src-tauri/src/media_server.rs`: Local HTTP/1.1 `Range` media server for offline looping MP4/WebM & Studio renders.
-- `apps/desktop/src-tauri/src/python_runner.rs`: Environment probe, async `python-engine/run.py --video` runner, and `run_studio_render` streaming `desktop://studio-progress` (percentage, FPS, ETA, live preview, cancel).
+- `apps/desktop/src-tauri/src/python_runner.rs`: Resolves `engine/` root (repo, bundled `_up_/resources/`, or `exe.parent()`), managed/system Python & custom/managed FFmpeg paths, runs `python-engine/run.py --video` and `run_studio_render` streaming `desktop://studio-progress`.
+- `apps/desktop/src-tauri/src/runtime_setup.rs`: First-use verified downloader for pinned standalone `uv`/Python runtime, LGPL FFmpeg (`BtbN/FFmpeg-Builds` `win64-lgpl`) or user's existing `ffmpeg.exe`, and Apache-2.0 Depth Anything Small models with exact byte sizes and SHA-256 checksums (`desktop://setup-progress`).
 - `apps/desktop/src/{index.html,styles.css,main.js,wallpaper.html}`: Dark glass sidebar shell (Gallery, Studio with progress/cancel/live-preview, Settings), live hover preview, offline desktop wallpaper bridge.
 
 ## Phase 2 Python Sidecar & Kernels (`engine/`, `kernels/`)
@@ -44,7 +45,7 @@ Web stack: Vanilla JS + WebGL2 (`#version 300 es`), zero build step for browser 
 - `engine/luminous_studio/renderer_gl.py`: `Ascii3DRenderer` — headless OpenGL 3.3 `moderngl` instanced 3D glyph quads, camera projection, mip-sampled DoF, dual-scale bloom, ACES tonemap, 2x SSAA, and 3D title particle assembly.
 - `engine/luminous_studio/cli.py`: Chunked pipeline orchestrator supporting `--resume`, `--loop` crossfade, `--preview-file`, `--snap-dir`, and `--json-progress`.
 - `kernels/numpy_kernels.py`, `kernels/test_kernels.py`, `kernels/mojo/glyph_kernels.mojo`, `kernels/mojo_bridge.py`: Vectorized glyph hysteresis & temporal depth smoothing kernels + optional WSL2 Mojo probe/benchmark.
-- `scripts/build-desktop-web.mjs`: Stages release-compliant MIT web scenes + desktop shell into `apps/desktop/dist/` (strips online Google Fonts links for offline execution).
+- `scripts/build-desktop-web.mjs`: Stages release-compliant MIT web scenes + desktop shell into `apps/desktop/dist/` and stages `apps/desktop/resources/` (`engine/`, `kernels/`, `python-engine/`, `LICENSE`, `THIRD_PARTY_NOTICES.md`) for NSIS/portable bundling.
 - `photo-engine-gl.js`: `window.PhotoEngineGL` (`generateSampleCanvas`, `loadImageFromBlobOrUrl`, `encodeCompactShareDataUrl`, `analyzePhotoFeatures`, `createPhotoSimulation`) — photo-to-ASCII/stardust WebGL2 visual reference (`bloom`, `aurora`, `ripple`, `parallax`).
 
 ## Koinox Ports (`koinox/`)
@@ -65,4 +66,6 @@ Registers scenes into `window.KoinoxScenes[SCENE_META.id]` + `window.ScenesData.
 - `licenses-manifest.json`: Machine-readable mapping of every file & dependency.
 - `scripts/check-licenses.mjs`: CI check failing on unrecorded files/dependencies, forbidden licenses, or PolyForm NC leakage in release staging.
 - `scripts/build-release.mjs`: Builds clean web release bundle (`dist/release-web/`) excluding PolyForm NC files + Unsplash catalog entries and stripping excluded `<script>` tags from `index.html`.
+- `.github/workflows/ci.yml`: Runs JS syntax checks (`node --check`), `check-licenses.mjs`, `build-release.mjs --strict-release`, and `desktop-windows-check` (`cargo test`).
+- `.github/workflows/release.yml`: Builds Windows NSIS installer, portable zip, `THIRD_PARTY_NOTICES.md`, `LICENSE`, and `SHA256SUMS.txt` on `v*` tags / manual dispatch and publishes GitHub Releases.
 - `.github/workflows/ci.yml`: Runs JS syntax checks (`node --check`), `check-licenses.mjs`, and `build-release.mjs --strict-release` check.

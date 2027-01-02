@@ -265,7 +265,35 @@ cd glowing-lilies
 python -m http.server 8080
 ```
 
-Visit `http://localhost:8080` in any modern WebGL2-capable browser.
+Visit `http://localhost:8080` in any modern WebGL2-capable browser, or open our hosted **GitHub Pages** [Showcase](https://spin0zai.github.io/glowing-lilies/) & [Runnable Web Studio](https://spin0zai.github.io/glowing-lilies/studio/).
+
+---
+
+## 🖥️ Windows Desktop App & GitHub Releases
+
+Download prebuilt Windows x64 builds from **[GitHub Releases](https://github.com/SPIN0ZAi/glowing-lilies/releases)** (built automatically on `v*` version tags alongside `SHA256SUMS.txt` and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)):
+
+- **Installer:** `Luminous-Studio-v<version>-windows-x64-setup.exe`
+- **Portable Zip:** `Luminous-Studio-v<version>-windows-x64-portable.zip` — extract anywhere and run `luminous-studio-desktop.exe` (no Git, Node, Rust, or Python pre-installation required).
+
+### ⚠️ Windows SmartScreen Notice
+
+> **Unsigned builds trigger Microsoft Defender SmartScreen** (*"Windows protected your PC"*).
+> Before running, verify your download matches [`SHA256SUMS.txt`](https://github.com/SPIN0ZAi/glowing-lilies/releases):
+> ```powershell
+> Get-FileHash -Algorithm SHA256 .\Luminous-Studio-v0.1.0-windows-x64-setup.exe
+> ```
+> Then click **More info** → **Run anyway**.
+
+### First-Use Studio Runtime, LGPL FFmpeg & AI Models
+
+- **Wallpaper & WebGL2 scenes** run immediately offline with zero external downloads.
+- **On first use of the desktop ASCII 3D Studio**, the in-app setup panel shows exact file sizes and **verifies SHA-256 checksums** before installing:
+  - Standalone Python 3.12 runtime + packages via `uv` (`MIT`/`Apache-2.0`/`PSF-2.0`)
+  - Optional **LGPL-2.1 FFmpeg** (`win64-lgpl`, never GPL) — or browse to your own existing `ffmpeg.exe`
+  - **Apache-2.0** Depth Anything Small models (`Video-Depth-Anything-Small` 111.0 MB & `Depth-Anything-V2-Small` ONNX 94.5 MB).
+
+---
 
 ### Syntax Check (matches CI)
 

@@ -66,6 +66,7 @@ function main() {
         ent.name === ".git" ||
         ent.name === "node_modules" ||
         ent.name === "dist" ||
+        ent.name === "resources" ||
         ent.name === ".venv" ||
         ent.name === ".vercel" ||
         ent.name === "__pycache__" ||

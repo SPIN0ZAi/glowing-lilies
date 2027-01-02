@@ -159,9 +159,10 @@
     }
 
     const env = desktopState.env || {};
-    $("studio-engine-status").textContent = env.studioEngineReady
+    const runtimeOk = !!(env.studioEngineReady && env.pythonPath && env.ffmpegPath);
+    $("studio-engine-status").textContent = runtimeOk
       ? `Sidecar ready (${env.gpuName || "CPU fallback"})`
-      : `Python ${env.pythonVersion || "not detected"} · Sidecar lands in Phase 2`;
+      : `Setup needed: ${!env.pythonPath ? "Python runtime" : ""}${!env.pythonPath && !env.ffmpegPath ? " + " : ""}${!env.ffmpegPath ? "FFmpeg (LGPL or own)" : ""}`;
     $("sys-diag").textContent = [
       `Win11 22H2+ Backdrop: ${desktopState.appearance?.isWindows1122h2OrGreater ? "Yes" : "Win10/Fallback"}`,
       `DWM Transparency: ${desktopState.appearance?.transparencyEnabled ? "Acrylic Active" : "Solid Fallback"}`,
@@ -461,6 +462,78 @@
       desktopState = await invoke("apply_wallpaper", { config: desktopState.config });
       syncSidebarStatus();
     });
+
+    $("btn-setup-refresh")?.addEventListener("click", refreshRuntimeSetup);
+    $("btn-setup-ffmpeg-browse")?.addEventListener("click", async () => {
+      if (!invoke) return;
+      const chosen = await invoke("pick_custom_ffmpeg");
+      if (chosen) {
+        $("setup-progress-text").textContent = `Using custom FFmpeg: ${chosen}`;
+        desktopState = await invoke("get_desktop_state");
+        syncInputsFromState();
+        await refreshRuntimeSetup();
+      }
+    });
+  }
+
+  let setupBusy = false;
+
+  async function refreshRuntimeSetup() {
+    if (!invoke) return;
+    const box = $("setup-list");
+    if (!box) return;
+    try {
+      const snap = await invoke("get_runtime_setup_status");
+      box.innerHTML = "";
+      for (const comp of snap.components || []) {
+        const row = document.createElement("div");
+        row.className = "setup-row";
+        const meta = document.createElement("div");
+        meta.className = "setup-meta";
+        const title = document.createElement("div");
+        title.className = "setup-title";
+        title.textContent = `${comp.label} · ${comp.sizeLabel}`;
+        const sub = document.createElement("div");
+        sub.className = "setup-sub";
+        sub.title = `SHA-256: ${comp.expectedSha256}`;
+        sub.textContent = `${comp.license} · SHA-256 ${comp.expectedSha256.slice(0, 12)}… · ${comp.sourceNote}`;
+        meta.appendChild(title);
+        meta.appendChild(sub);
+        row.appendChild(meta);
+
+        if (comp.installed) {
+          const badge = document.createElement("span");
+          badge.className = "setup-badge-ok";
+          badge.textContent = "Verified Ready";
+          badge.title = comp.localPath || "";
+          row.appendChild(badge);
+        } else {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn-ghost";
+          btn.textContent = `Download (${comp.sizeLabel.split(" ")[0]} MB)`;
+          btn.disabled = setupBusy;
+          btn.addEventListener("click", async () => {
+            if (setupBusy) return;
+            setupBusy = true;
+            btn.disabled = true;
+            $("setup-progress-bar").style.width = "3%";
+            $("setup-progress-text").textContent = `Starting download for ${comp.label} (${comp.sizeLabel})...`;
+            try {
+              await invoke("install_runtime_component", { componentId: comp.id });
+            } catch (err) {
+              setupBusy = false;
+              btn.disabled = false;
+              $("setup-progress-text").textContent = `Setup error: ${err}`;
+            }
+          });
+          row.appendChild(btn);
+        }
+        box.appendChild(row);
+      }
+    } catch (err) {
+      box.textContent = `Could not query runtime status: ${err}`;
+    }
   }
 
   async function init() {
@@ -516,6 +589,24 @@
         }
       });
 
+      await listen("desktop://setup-progress", async (ev) => {
+        const p = ev.payload;
+        if (!p) return;
+        const pct = Math.max(0, Math.min(100, Number(p.percent ?? 0)));
+        if (pct > 0 || p.done) {
+          $("setup-progress-bar").style.width = `${p.done && p.ok ? 100 : pct}%`;
+        }
+        $("setup-progress-text").textContent = p.message || "";
+        if (p.done) {
+          setupBusy = false;
+          if (invoke) {
+            desktopState = await invoke("get_desktop_state");
+            syncInputsFromState();
+            await refreshRuntimeSetup();
+          }
+        }
+      });
+
       await listen("desktop://python-task", async (ev) => {
         const p = ev.payload;
         if (!p) return;
@@ -533,6 +624,7 @@
       });
     }
     syncInputsFromState();
+    await refreshRuntimeSetup();
     renderScenesGrid();
     renderAsciiGrid("");
     updatePreview();
