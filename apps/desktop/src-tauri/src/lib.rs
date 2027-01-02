@@ -84,8 +84,21 @@ struct SharedState {
     manually_paused: AtomicBool,
     occluded: AtomicBool,
     power_paused: AtomicBool,
+    last_attach_sig: Mutex<Option<String>>,
+    env_cache: Arc<Mutex<python_runner::EnvironmentStatus>>,
+    env_refreshing: Arc<AtomicBool>,
     active_py: Arc<Mutex<Option<std::process::Child>>>,
     media_server: media_server::MediaServer,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PauseChangedPayload {
+    attached: bool,
+    manually_paused: bool,
+    occluded: bool,
+    power_paused: bool,
+    effective_paused: bool,
 }
 
 fn settings_path(app: &AppHandle) -> PathBuf {
@@ -125,13 +138,42 @@ fn effective_paused(st: &SharedState) -> bool {
 
 fn sync_pause_to_windows(app: &AppHandle, st: &SharedState) {
     let paused = effective_paused(st);
-    let _ = app.emit("desktop://pause-changed", paused);
+    let _ = app.emit(
+        "desktop://pause-changed",
+        PauseChangedPayload {
+            attached: st.attached.load(Ordering::Relaxed),
+            manually_paused: st.manually_paused.load(Ordering::Relaxed),
+            occluded: st.occluded.load(Ordering::Relaxed),
+            power_paused: st.power_paused.load(Ordering::Relaxed),
+            effective_paused: paused,
+        },
+    );
     if let Some(wp) = app.get_webview_window("wallpaper") {
         let _ = wp.eval(&format!(
             "window.setWallpaperPaused && window.setWallpaperPaused({});",
             if paused { "true" } else { "false" }
         ));
     }
+}
+
+fn spawn_env_refresh(app: AppHandle, st: &SharedState) {
+    if st
+        .env_refreshing
+        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .is_err()
+    {
+        return;
+    }
+    let cache = Arc::clone(&st.env_cache);
+    let refreshing = Arc::clone(&st.env_refreshing);
+    std::thread::spawn(move || {
+        let env = python_runner::check_environment(Some(&app));
+        if let Ok(mut guard) = cache.lock() {
+            *guard = env.clone();
+        }
+        refreshing.store(false, Ordering::SeqCst);
+        let _ = app.emit("desktop://env-updated", env);
+    });
 }
 
 fn position_span_window(wp: &tauri::WebviewWindow) {
@@ -188,34 +230,56 @@ fn attach_wallpaper_window(app: &AppHandle, st: &SharedState) -> Result<(), Stri
         }
     };
 
-    if cfg.monitor_mode == "span" {
-        position_span_window(&wp);
-    }
-    let _ = wp.show();
+    let attach_sig = format!(
+        "{}|{:?}|{}",
+        cfg.monitor_mode,
+        cfg.monitor_name.as_deref().unwrap_or(""),
+        cfg.pause_occlusion
+    );
+    let already_attached = st.attached.load(Ordering::Relaxed)
+        && app.wallpaper().is_attached("wallpaper")
+        && st
+            .last_attach_sig
+            .lock()
+            .ok()
+            .and_then(|g| g.clone())
+            .as_deref()
+            == Some(attach_sig.as_str());
 
-    let mut req = AttachRequest::new("wallpaper");
-    if cfg.monitor_mode == "monitor" {
-        if let Some(ref m) = cfg.monitor_name {
-            if !m.is_empty() {
-                req = req.with_monitor(m);
+    if !already_attached {
+        if cfg.monitor_mode == "span" {
+            position_span_window(&wp);
+        }
+        let _ = wp.show();
+
+        let mut req = AttachRequest::new("wallpaper");
+        if cfg.monitor_mode == "monitor" {
+            if let Some(ref m) = cfg.monitor_name {
+                if !m.is_empty() {
+                    req = req.with_monitor(m);
+                }
+            }
+        } else if cfg.monitor_mode == "primary" {
+            if let Ok(Some(primary)) = app.primary_monitor() {
+                if let Some(name) = primary.name() {
+                    req = req.with_monitor(name);
+                }
             }
         }
-    } else if cfg.monitor_mode == "primary" {
-        if let Ok(Some(primary)) = app.primary_monitor() {
-            if let Some(name) = primary.name() {
-                req = req.with_monitor(name);
-            }
+
+        app.wallpaper()
+            .attach(req)
+            .map_err(|e| format!("Failed to attach wallpaper: {e}"))?;
+
+        if cfg.pause_occlusion {
+            let _ = app.wallpaper().start_occlusion_monitor();
+        } else {
+            let _ = app.wallpaper().stop_occlusion_monitor();
         }
-    }
 
-    app.wallpaper()
-        .attach(req)
-        .map_err(|e| format!("Failed to attach wallpaper: {e}"))?;
-
-    if cfg.pause_occlusion {
-        let _ = app.wallpaper().start_occlusion_monitor();
-    } else {
-        let _ = app.wallpaper().stop_occlusion_monitor();
+        if let Ok(mut guard) = st.last_attach_sig.lock() {
+            *guard = Some(attach_sig);
+        }
     }
 
     let payload = serde_json::to_string(&cfg).map_err(|e| e.to_string())?;
@@ -228,6 +292,9 @@ fn attach_wallpaper_window(app: &AppHandle, st: &SharedState) -> Result<(), Stri
 pub fn detach_and_restore_desktop(app: &AppHandle) {
     if let Some(st) = app.try_state::<SharedState>() {
         st.attached.store(false, Ordering::Relaxed);
+        if let Ok(mut guard) = st.last_attach_sig.lock() {
+            *guard = None;
+        }
         let _ = app.wallpaper().stop_occlusion_monitor();
     }
     let _ = app.wallpaper().detach(DetachRequest::new("wallpaper"));
@@ -237,11 +304,15 @@ pub fn detach_and_restore_desktop(app: &AppHandle) {
     let _ = app.wallpaper().reset();
 }
 
-#[tauri::command]
-fn get_desktop_state(app: AppHandle, st: tauri::State<'_, SharedState>) -> DesktopStateDto {
+fn snapshot_desktop_state(app: &AppHandle, st: &SharedState) -> DesktopStateDto {
     let config = st.config.lock().map(|c| c.clone()).unwrap_or_default();
     let attached = app.wallpaper().is_attached("wallpaper")
         || st.attached.load(Ordering::Relaxed);
+    let env = st
+        .env_cache
+        .lock()
+        .map(|e| e.clone())
+        .unwrap_or_else(|_| python_runner::check_environment_fast(Some(app)));
     DesktopStateDto {
         config,
         attached,
@@ -249,53 +320,65 @@ fn get_desktop_state(app: AppHandle, st: tauri::State<'_, SharedState>) -> Deskt
         occluded: st.occluded.load(Ordering::Relaxed),
         power_paused: st.power_paused.load(Ordering::Relaxed),
         appearance: backdrop::query_system_appearance(),
-        env: python_runner::check_environment(Some(&app)),
+        env,
     }
 }
 
 #[tauri::command]
-fn apply_wallpaper(
-    app: AppHandle,
-    st: tauri::State<'_, SharedState>,
-    config: WallpaperConfig,
-) -> Result<DesktopStateDto, String> {
-    let autostart = config.autostart;
-    if power_monitor::is_autostart_enabled() != autostart {
-        power_monitor::set_autostart_enabled(autostart)?;
-    }
-    {
-        let mut guard = st.config.lock().map_err(|e| e.to_string())?;
-        *guard = config.clone();
-    }
-    persist_config(&app, &config);
-    attach_wallpaper_window(&app, &st)?;
-    Ok(get_desktop_state(app, st))
+fn get_desktop_state(app: AppHandle, st: tauri::State<'_, SharedState>) -> DesktopStateDto {
+    snapshot_desktop_state(&app, &st)
 }
 
 #[tauri::command]
-fn save_settings(
-    app: AppHandle,
-    st: tauri::State<'_, SharedState>,
-    config: WallpaperConfig,
-) -> Result<DesktopStateDto, String> {
-    if power_monitor::is_autostart_enabled() != config.autostart {
-        power_monitor::set_autostart_enabled(config.autostart)?;
-    }
-    {
-        let mut guard = st.config.lock().map_err(|e| e.to_string())?;
-        *guard = config.clone();
-    }
-    persist_config(&app, &config);
-    if st.attached.load(Ordering::Relaxed) {
+async fn apply_wallpaper(app: AppHandle, config: WallpaperConfig) -> Result<DesktopStateDto, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let st = app.state::<SharedState>();
+        let autostart = config.autostart;
+        if power_monitor::is_autostart_enabled() != autostart {
+            power_monitor::set_autostart_enabled(autostart)?;
+        }
+        {
+            let mut guard = st.config.lock().map_err(|e| e.to_string())?;
+            *guard = config.clone();
+        }
+        persist_config(&app, &config);
         attach_wallpaper_window(&app, &st)?;
-    }
-    Ok(get_desktop_state(app, st))
+        Ok(snapshot_desktop_state(&app, &st))
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-fn detach_wallpaper_cmd(app: AppHandle, st: tauri::State<'_, SharedState>) -> DesktopStateDto {
-    detach_and_restore_desktop(&app);
-    get_desktop_state(app, st)
+async fn save_settings(app: AppHandle, config: WallpaperConfig) -> Result<DesktopStateDto, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let st = app.state::<SharedState>();
+        if power_monitor::is_autostart_enabled() != config.autostart {
+            power_monitor::set_autostart_enabled(config.autostart)?;
+        }
+        {
+            let mut guard = st.config.lock().map_err(|e| e.to_string())?;
+            *guard = config.clone();
+        }
+        persist_config(&app, &config);
+        if st.attached.load(Ordering::Relaxed) {
+            attach_wallpaper_window(&app, &st)?;
+        }
+        Ok(snapshot_desktop_state(&app, &st))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn detach_wallpaper_cmd(app: AppHandle) -> Result<DesktopStateDto, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let st = app.state::<SharedState>();
+        detach_and_restore_desktop(&app);
+        snapshot_desktop_state(&app, &st)
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -405,9 +488,22 @@ fn run_studio_render(
 }
 
 #[tauri::command]
-fn get_runtime_setup_status(app: AppHandle) -> runtime_setup::RuntimeSetupSnapshot {
-    let root = python_runner::find_engine_root(Some(&app));
-    runtime_setup::query_runtime_setup(&app, root.as_deref())
+async fn get_runtime_setup_status(app: AppHandle) -> Result<runtime_setup::RuntimeSetupSnapshot, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let has_nvidia = app
+            .try_state::<SharedState>()
+            .and_then(|st| st.env_cache.lock().ok().map(|e| e.gpu_name.is_some()))
+            .unwrap_or(false);
+        let root = python_runner::find_engine_root(Some(&app));
+        runtime_setup::query_runtime_setup(&app, root.as_deref(), has_nvidia)
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn refresh_environment(app: AppHandle, st: tauri::State<'_, SharedState>) {
+    spawn_env_refresh(app, &st);
 }
 
 #[tauri::command]
@@ -418,7 +514,7 @@ fn install_runtime_component(app: AppHandle, component_id: String) -> Result<(),
 }
 
 #[tauri::command]
-fn pick_custom_ffmpeg(app: AppHandle) -> Result<Option<String>, String> {
+fn pick_custom_ffmpeg(app: AppHandle, st: tauri::State<'_, SharedState>) -> Result<Option<String>, String> {
     let picked = rfd::FileDialog::new()
         .add_filter("FFmpeg Executable", &["exe"])
         .pick_file();
@@ -427,12 +523,15 @@ fn pick_custom_ffmpeg(app: AppHandle) -> Result<Option<String>, String> {
     };
     let s = path.to_string_lossy().to_string();
     runtime_setup::save_custom_ffmpeg_path(&app, Some(s.clone()))?;
+    spawn_env_refresh(app, &st);
     Ok(Some(s))
 }
 
 #[tauri::command]
-fn clear_custom_ffmpeg(app: AppHandle) -> Result<(), String> {
-    runtime_setup::save_custom_ffmpeg_path(&app, None)
+fn clear_custom_ffmpeg(app: AppHandle, st: tauri::State<'_, SharedState>) -> Result<(), String> {
+    runtime_setup::save_custom_ffmpeg_path(&app, None)?;
+    spawn_env_refresh(app, &st);
+    Ok(())
 }
 
 #[tauri::command]
@@ -491,6 +590,7 @@ pub fn run() {
     let start_minimized = std::env::args().any(|a| a == "--minimized");
     let smoke_test = std::env::args().any(|a| a == "--smoke-test");
 
+    let initial_env = python_runner::check_environment_fast(None);
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_wallpaper::init())
         .manage(SharedState {
@@ -499,6 +599,9 @@ pub fn run() {
             manually_paused: AtomicBool::new(false),
             occluded: AtomicBool::new(false),
             power_paused: AtomicBool::new(false),
+            last_attach_sig: Mutex::new(None),
+            env_cache: Arc::new(Mutex::new(initial_env)),
+            env_refreshing: Arc::new(AtomicBool::new(false)),
             active_py: Arc::new(Mutex::new(None)),
             media_server,
         })
@@ -515,6 +618,7 @@ pub fn run() {
             run_studio_render,
             cancel_python_task,
             get_runtime_setup_status,
+            refresh_environment,
             install_runtime_component,
             pick_custom_ffmpeg,
             clear_custom_ffmpeg,
@@ -523,10 +627,15 @@ pub fn run() {
         .setup(move |app| {
             let handle = app.handle().clone();
             let saved = load_saved_config(&handle);
+            let fast_env = python_runner::check_environment_fast(Some(&handle));
             if let Some(st) = handle.try_state::<SharedState>() {
                 if let Ok(mut g) = st.config.lock() {
                     *g = saved.clone();
                 }
+                if let Ok(mut e) = st.env_cache.lock() {
+                    *e = fast_env;
+                }
+                spawn_env_refresh(handle.clone(), &st);
             }
 
             if let Some(main_win) = handle.get_webview_window("main") {
@@ -590,8 +699,10 @@ pub fn run() {
                 struct Occ { occluded: bool }
                 if let Ok(parsed) = serde_json::from_str::<Occ>(ev.payload()) {
                     if let Some(st) = h_occ.try_state::<SharedState>() {
-                        st.occluded.store(parsed.occluded, Ordering::Relaxed);
-                        sync_pause_to_windows(&h_occ, &st);
+                        let prev = st.occluded.swap(parsed.occluded, Ordering::Relaxed);
+                        if prev != parsed.occluded && st.attached.load(Ordering::Relaxed) {
+                            sync_pause_to_windows(&h_occ, &st);
+                        }
                     }
                 }
             });

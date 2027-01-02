@@ -157,24 +157,47 @@ pub fn managed_ffmpeg_bin_dir(app: &AppHandle) -> Option<PathBuf> {
     if dir.join("ffmpeg.exe").is_file() { Some(dir) } else { None }
 }
 
+pub fn silent_command<S: AsRef<std::ffi::OsStr>>(program: S) -> Command {
+    let mut cmd = Command::new(program);
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd
+}
+
+pub fn find_exe_in_path(names: &[&str]) -> Option<PathBuf> {
+    let path_var = std::env::var_os("PATH")?;
+    for dir in std::env::split_paths(&path_var) {
+        let dir_str = dir.to_string_lossy();
+        // Skip Windows Store App Execution Alias stubs which pop up Store/CMD prompts
+        if dir_str.contains("Microsoft\\WindowsApps") || dir_str.contains("Microsoft/WindowsApps") {
+            continue;
+        }
+        for name in names {
+            let candidate = dir.join(name);
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+    None
+}
+
 pub fn system_ffmpeg_exe() -> Option<PathBuf> {
-    Command::new("where")
-        .arg("ffmpeg")
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .and_then(|o| {
-            String::from_utf8_lossy(&o.stdout)
-                .lines()
-                .next()
-                .map(|s| PathBuf::from(s.trim()))
-        })
-        .filter(|p| p.is_file())
+    find_exe_in_path(&["ffmpeg.exe", "ffmpeg"])
 }
 
 pub fn detect_nvidia_gpu() -> bool {
-    Command::new("nvidia-smi")
+    if find_exe_in_path(&["nvidia-smi.exe", "nvidia-smi"]).is_none() {
+        return false;
+    }
+    silent_command("nvidia-smi")
         .args(["--query-gpu=name", "--format=csv,noheader"])
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
         .output()
         .ok()
         .map(|o| o.status.success() && !String::from_utf8_lossy(&o.stdout).trim().is_empty())
@@ -244,11 +267,14 @@ fn find_hf_cached_file(filename: &str, expected_size: u64) -> Option<PathBuf> {
     None
 }
 
-pub fn query_runtime_setup(app: &AppHandle, repo_or_res_root: Option<&Path>) -> RuntimeSetupSnapshot {
+pub fn query_runtime_setup(
+    app: &AppHandle,
+    repo_or_res_root: Option<&Path>,
+    has_nvidia: bool,
+) -> RuntimeSetupSnapshot {
     let rt_dir = app_runtime_dir(app);
     let md_dir = app_models_dir(app);
     let custom_ff = read_custom_ffmpeg_path(app);
-    let has_nvidia = detect_nvidia_gpu();
 
     // 1. Python runtime status: repo .venv, managed runtime venv, or system python with moderngl
     let repo_venv = repo_or_res_root
@@ -571,7 +597,7 @@ pub fn install_component_async(
                 let py_cache = rt_dir.join("python");
                 let venv_dir = rt_dir.join("venv");
 
-                let mut cmd_py = Command::new(&uv_exe);
+                let mut cmd_py = silent_command(&uv_exe);
                 cmd_py
                     .arg("python")
                     .arg("install")
@@ -579,7 +605,7 @@ pub fn install_component_async(
                     .env("UV_PYTHON_INSTALL_DIR", &py_cache);
                 run_logged_command(&app, "python_runtime", cmd_py, "Installing standalone Python 3.12 via uv...")?;
 
-                let mut cmd_venv = Command::new(&uv_exe);
+                let mut cmd_venv = silent_command(&uv_exe);
                 cmd_venv
                     .arg("venv")
                     .arg(&venv_dir)
@@ -592,7 +618,7 @@ pub fn install_component_async(
                     if req.is_file() {
                         let py_bin = venv_dir.join("Scripts").join("python.exe");
                         let has_nvidia = detect_nvidia_gpu();
-                        let mut cmd_pip = Command::new(&uv_exe);
+                        let mut cmd_pip = silent_command(&uv_exe);
                         cmd_pip
                             .arg("pip")
                             .arg("install")

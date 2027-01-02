@@ -13,5 +13,10 @@
    - Added Windows Desktop Release download + SmartScreen notice to `README.md`.
    - Verified NSIS + portable zip build locally, `SHA256SUMS.txt`, isolated clean-`PATH` portable `--smoke-test` (exit `0`), zero PolyForm-NC/GPL leakage, and `HTTP 200` on all 4 pinned runtime/model URLs.
 
+3. **v0.1.1 Desktop Responsiveness & Zero-CMD Hotfix (`fix/desktop-ui-freeze-no-cmd`):**
+   - Added `CREATE_NO_WINDOW` (`0x0800_0000`) to all Windows subprocesses (`silent_command`) and replaced `where`/`python`/`python3` CMD invocations with pure-Rust `PATH` scanning (`WindowsApps` Store aliases excluded).
+   - Cached `EnvironmentStatus` asynchronously at startup (`desktop://env-updated`), moved `apply_wallpaper` / `save_settings` / `detach_wallpaper_cmd` / `get_runtime_setup_status` off the UI thread (`spawn_blocking`), deduplicated `EVENT_OCCLUSION` & WorkerW reattach calls, and stopped `"desktop://pause-changed"` from re-probing processes.
+   - Removed redundant full-viewport CSS `backdrop-filter: blur()` on `.app-shell` (OS DWM Acrylic already blurs behind it) and fixed gallery hover/click iframe churn.
+
 ## Next
-1. Merge Phase 4 PR, tag `v0.1.0` on `main`, and verify the published GitHub Release download end-to-end.
+1. Merge hotfix PR, tag `v0.1.1`, and verify downloaded release on clean PATH with zero CMD popups.
